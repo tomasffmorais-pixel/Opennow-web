@@ -64,7 +64,7 @@ export function Navbar({
         { id: "settings", page: "settings" as const, label: t("navigation.settings"), icon: Settings },
       ]
     : [
-        { id: "home", page: "home" as const, label: t("navigation.home"), icon: House },
+        { id: "home", page: "home" as const, label: t("home.desktop.title"), icon: House },
         { id: "library", page: "library" as const, label: t("navigation.library"), icon: Library },
         { id: "settings", page: "settings" as const, label: t("navigation.settings"), icon: Settings },
       ];
@@ -291,7 +291,7 @@ export function Navbar({
     : null;
 
   return (
-    <nav className={`navbar${controllerMode ? " navbar--controller" : ""}`}>
+    <nav className={`navbar${controllerMode ? " navbar--controller" : " navbar--desktop"}`}>
       <div className="navbar-left">
         <div className="navbar-brand">
           <OpenNowLogoMark className="opennow-logo-mark" />
@@ -311,6 +311,8 @@ export function Navbar({
               key={item.id}
               onClick={() => onNavigate(item.page)}
               className={`navbar-link ${isActive ? "active" : ""}`}
+              title={item.label}
+              aria-label={item.label}
             >
               <Icon size={16} />
               <span>{item.label}</span>
