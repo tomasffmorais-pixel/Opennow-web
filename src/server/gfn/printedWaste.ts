@@ -8,8 +8,9 @@ const SERVER_MAPPING_URL = "https://remote.printedwaste.com/config/GFN_SERVERID_
 const REQUEST_TIMEOUT_MS = 5_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const MAX_ZONES = 128;
+const MAX_INPUT_ENTRIES = 256;
 const CACHE_TTL_MS = 60_000;
-const STANDARD_ZONE_PATTERN = /^NP-[A-Z0-9]{2,8}-[A-Z0-9]{2,8}$/;
+const STANDARD_ZONE_PATTERN = /^NP-[A-Z][A-Z0-9]{2,7}-[0-9]{2}$/;
 
 interface CacheEntry<T> {
   expiresAt: number;
@@ -129,10 +130,15 @@ function normalizeQueue(payload: unknown): PrintedWasteQueueData {
     throw new Error("Invalid queue payload.");
   }
 
+  const entries = Object.entries(payload);
+  if (entries.length > MAX_INPUT_ENTRIES) {
+    throw new Error("Queue data contains too many entries.");
+  }
+
   const nowSeconds = Math.floor(Date.now() / 1000);
   const result: PrintedWasteQueueData = {};
 
-  for (const [zoneId, rawZone] of Object.entries(payload).slice(0, MAX_ZONES)) {
+  for (const [zoneId, rawZone] of entries) {
     if (!STANDARD_ZONE_PATTERN.test(zoneId) || !isRecord(rawZone)) continue;
 
     const queuePosition = rawZone.QueuePosition;
@@ -152,6 +158,10 @@ function normalizeQueue(payload: unknown): PrintedWasteQueueData {
       !/^[A-Z0-9_-]{2,12}$/.test(region)
     ) {
       continue;
+    }
+
+    if (Object.keys(result).length >= MAX_ZONES) {
+      throw new Error("Queue data contains too many usable servers.");
     }
 
     result[zoneId] = {
@@ -176,9 +186,14 @@ function normalizeServerMapping(payload: unknown): PrintedWasteServerMapping {
     throw new Error("Invalid server mapping payload.");
   }
 
+  const entries = Object.entries(payload);
+  if (entries.length > MAX_INPUT_ENTRIES) {
+    throw new Error("Server mapping contains too many entries.");
+  }
+
   const result: PrintedWasteServerMapping = {};
 
-  for (const [zoneId, rawEntry] of Object.entries(payload).slice(0, MAX_ZONES)) {
+  for (const [zoneId, rawEntry] of entries) {
     if (!STANDARD_ZONE_PATTERN.test(zoneId) || !isRecord(rawEntry)) continue;
 
     result[zoneId] = {
