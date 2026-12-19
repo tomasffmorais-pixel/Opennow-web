@@ -146,7 +146,7 @@ describe("CloudMatch WebRTC allocation", () => {
     ]);
 
     expect(getWebRtcAllocationError(payload)).toContain("usage 14");
-    expect(() => resolveSignaling(payload)).toThrow(/no WebRTC signaling endpoint/i);
+    expect(() => resolveSignaling(payload)).toThrow(/did not return a WebRTC signaling endpoint/i);
   });
 
   it("does not reject an incomplete queue/setup response", () => {
