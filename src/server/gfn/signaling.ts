@@ -190,7 +190,7 @@ export class GfnSignalingClient {
         clearTimeout(connectTimeout);
         if (!settled) {
           settled = true;
-          const reasonText = typeof reason === "string" ? reason.toString("utf8") : "";
+          const reasonText = reason.toString("utf8");
           const error = new Error(reasonText
             ? `Signaling closed before connection opened: ${reasonText}`
             : "Signaling closed before connection opened.");
