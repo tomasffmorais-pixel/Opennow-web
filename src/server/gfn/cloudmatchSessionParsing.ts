@@ -163,6 +163,7 @@ export function normalizeSessionAdInfo(ad: NonNullable<CloudMatchResponse["sessi
 
   return {
     adId: adId ?? `ad-${index + 1}`,
+    idIsSynthetic: !adId,
     state: adState,
     adState,
     adUrl,
