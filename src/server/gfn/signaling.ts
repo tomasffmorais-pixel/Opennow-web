@@ -29,7 +29,7 @@ export function buildGfnSignInUrl(
   const signInUrl = new URL(baseUrl);
 
   signInUrl.protocol = "wss:";
-  const basePath = signInUrl.pathname.replace(/\\/+$/, "");
+  const basePath = signInUrl.pathname.replace(/\/+$/, "");
   signInUrl.pathname = basePath.endsWith("/sign_in") ? basePath : `${basePath}/sign_in`;
   signInUrl.search = "";
   signInUrl.searchParams.set("peer_id", peerName);
