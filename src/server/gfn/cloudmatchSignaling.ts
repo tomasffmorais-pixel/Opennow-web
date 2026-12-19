@@ -195,6 +195,33 @@ export function extractHostFromUrl(url: string): string | null {
   return host;
 }
 
+/**
+ * Returns a diagnostic when NVIDIA allocated an RTSPS/classic streamer instead
+ * of the WebRTC streamer required by the browser client. Since 2026-10-27,
+ * CloudMatch identity headers choose the streamer; converting an RTSPS URL to
+ * a WSS URL does not create a WebRTC signaling peer.
+ */
+export function getWebRtcAllocationError(response: CloudMatchResponse): string | null {
+  if (!isReadySessionStatus(response.session.status)) {
+    return null;
+  }
+
+  const signalingConnections = (response.session.connectionInfo ?? [])
+    .filter((connection) => connection.usage === 14);
+  const hasWebRtcConnection = signalingConnections.some((connection) =>
+    connection.appLevelProtocol === 5 || /^wss:\/\//i.test(connection.resourcePath ?? "")
+  );
+  const hasClassicConnection = signalingConnections.some((connection) =>
+    connection.appLevelProtocol === 6 || /^rtsps?:\/\//i.test(connection.resourcePath ?? "")
+  );
+
+  if (hasClassicConnection && !hasWebRtcConnection) {
+    return "NVIDIA allocated a classic RTSPS streamer (appLevelProtocol 6), but OpenNOW Web requires a BROWSER/WEBRTC session (appLevelProtocol 5). The CloudMatch session was created with an incompatible streamer.";
+  }
+
+  return null;
+}
+
 export function resolveSignaling(response: CloudMatchResponse): {
   serverIp: string;
   signalingServer: string;
@@ -202,6 +229,11 @@ export function resolveSignaling(response: CloudMatchResponse): {
   mediaConnectionInfo?: MediaConnectionInfo;
   rtspsEndpoints: string[];
 } {
+  const allocationError = getWebRtcAllocationError(response);
+  if (allocationError) {
+    throw new Error(allocationError);
+  }
+
   const connections = response.session.connectionInfo ?? [];
   const signalingConnection =
     connections.find((conn) => conn.usage === 14 && conn.ip) ?? connections.find((conn) => conn.ip);
