@@ -109,6 +109,8 @@ export function useQueueAdRuntime({
   const reportQueueAdActionRef = useRef<
     (adId: string, action: SessionAdAction, options?: QueueAdReportOptions) => void
   >(() => {});
+  const missingAdMediaTimerRef = useRef<number | null>(null);
+  const missingAdMediaTimerKeyRef = useRef<string | null>(null);
 
   const clearQueueAdStartWatchdogs = useCallback((): void => {
     if (adForcePlayTimeoutRef.current) {
@@ -481,34 +483,49 @@ export function useQueueAdRuntime({
   );
   const activeQueueAdMediaUrl = getPreferredSessionAdMediaUrl(activeQueueAd) ?? (activeQueueAd ? adMediaUrlCacheRef.current[activeQueueAd.adId] : undefined);
 
-  // When NVIDIA requires a real queue ad but provides no playable media URL,
-  // StreamLoading intentionally has no video element to emit an error event.
-  // Report the browser client's FAILED_TO_REQUEST_ADS action after a short
-  // grace period so the queue does not remain paused waiting for an event that
-  // can never happen. This does not skip an available ad or invent an ad ID.
+  // Keep the five-second grace timer stable across frequent CloudMatch polls.
+  // Recreate it only when the ad/session changes or the media becomes playable.
   useEffect(() => {
     const currentSession = sessionRef.current;
     const adId = activeQueueAd?.adId;
-    if (
-      !currentSession
-      || !adId
-      || adReportStateRef.current[adId]
-      || !shouldUseQueueAdPolling(currentSession, subscriptionInfo, authSession)
-      || !shouldReportQueueAdMediaUnavailable(
+    const candidateIsUnavailable = Boolean(
+      currentSession
+      && adId
+      && !adReportStateRef.current[adId]
+      && shouldUseQueueAdPolling(currentSession, subscriptionInfo, authSession)
+      && shouldReportQueueAdMediaUnavailable(
         currentSession,
         adId,
         activeQueueAdMediaUrl ?? adMediaUrlCacheRef.current[adId],
       )
-    ) {
-      return undefined;
+    );
+
+    if (!currentSession || !adId || !candidateIsUnavailable) {
+      if (missingAdMediaTimerRef.current !== null) {
+        window.clearTimeout(missingAdMediaTimerRef.current);
+      }
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+      return;
     }
 
-    const sessionId = currentSession.sessionId;
-    const timeout = window.setTimeout(() => {
+    const timerKey = `${currentSession.sessionId}:${adId}`;
+    if (missingAdMediaTimerKeyRef.current === timerKey && missingAdMediaTimerRef.current !== null) {
+      return;
+    }
+
+    if (missingAdMediaTimerRef.current !== null) {
+      window.clearTimeout(missingAdMediaTimerRef.current);
+    }
+    missingAdMediaTimerKeyRef.current = timerKey;
+    missingAdMediaTimerRef.current = window.setTimeout(() => {
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+
       const latestSession = sessionRef.current;
       if (
         !latestSession
-        || latestSession.sessionId !== sessionId
+        || latestSession.sessionId !== currentSession.sessionId
         || adReportStateRef.current[adId]
         || !shouldUseQueueAdPolling(latestSession, subscriptionInfo, authSession)
         || !shouldReportQueueAdMediaUnavailable(
@@ -529,8 +546,6 @@ export function useQueueAdRuntime({
         cancelReason: "FAILED_TO_REQUEST_ADS",
       });
     }, QUEUE_AD_MISSING_MEDIA_GRACE_MS);
-
-    return () => window.clearTimeout(timeout);
   }, [
     activeQueueAd?.adId,
     activeQueueAdMediaUrl,
@@ -541,6 +556,14 @@ export function useQueueAdRuntime({
     sessionRef,
     subscriptionInfo,
   ]);
+
+  useEffect(() => () => {
+    if (missingAdMediaTimerRef.current !== null) {
+      window.clearTimeout(missingAdMediaTimerRef.current);
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     const nextActiveAd = getActiveQueueAd(effectiveAdState, activeQueueAdIdRef.current);
