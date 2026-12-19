@@ -104,6 +104,8 @@ export interface SessionAdReportRequest {
   clientTimestamp?: number;
   watchedTimeInMs?: number;
   pausedTimeInMs?: number;
+  /** Required by NVIDIA when cancelling an ad that could not be requested or displayed. */
+  adDurationInMs?: number;
   cancelReason?: string;
   errorInfo?: string;
 }
