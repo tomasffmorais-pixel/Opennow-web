@@ -29,6 +29,12 @@ app.use((request, response, next) => {
   if (request.path.startsWith("/api/")) response.setHeader("Cache-Control", "no-store");
   next();
 });
+
+app.get("/healthz", (_request, response) => {
+  response.setHeader("Cache-Control", "no-store");
+  response.status(200).json({ status: "ok" });
+});
+
 app.use(accessGateMiddleware);
 app.use("/api", cookieSessionMiddleware);
 app.use((request, _response, next) => {
@@ -62,6 +68,6 @@ app.use((error: unknown, _request: express.Request, response: express.Response, 
 });
 
 await cacheManager.initialize();
-server.listen(port, () => {
+server.listen(port, "0.0.0.0", () => {
   console.log(`OpenNOW Web is running at http://localhost:${port}`);
 });

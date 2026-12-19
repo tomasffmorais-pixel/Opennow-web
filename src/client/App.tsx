@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, JSX } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
@@ -107,15 +107,15 @@ import { useTranslation } from "./i18n";
 // UI Components
 import { LoginScreen } from "./components/LoginScreen";
 import { Navbar } from "./components/Navbar";
-import { HomePage } from "./components/HomePage";
-import { LibraryPage } from "./components/LibraryPage";
+const HomePage = lazy(() => import("./components/HomePage").then(({ HomePage }) => ({ default: HomePage })));
+const LibraryPage = lazy(() => import("./components/LibraryPage").then(({ LibraryPage }) => ({ default: LibraryPage })));
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
-import { SettingsPage } from "./components/SettingsPage";
-import { SettingsModalHost } from "./components/SettingsModalHost";
+const SettingsPage = lazy(() => import("./components/SettingsPage").then(({ SettingsPage }) => ({ default: SettingsPage })));
+const SettingsModalHost = lazy(() => import("./components/SettingsModalHost").then(({ SettingsModalHost }) => ({ default: SettingsModalHost })));
 import { StreamLoading } from "./components/StreamLoading";
 import { StreamView } from "./components/StreamView";
-import { QueueServerSelectModal } from "./components/QueueServerSelectModal";
-import { ReleaseHighlightsModal } from "./components/ReleaseHighlightsModal";
+const QueueServerSelectModal = lazy(() => import("./components/QueueServerSelectModal").then(({ QueueServerSelectModal }) => ({ default: QueueServerSelectModal })));
+const ReleaseHighlightsModal = lazy(() => import("./components/ReleaseHighlightsModal").then(({ ReleaseHighlightsModal }) => ({ default: ReleaseHighlightsModal })));
 import { overlayMotion, pageTransition, standardEase } from "./components/MotionProvider";
 import { LazyShaderAtmosphere } from "./components/LazyShaderAtmosphere";
 
@@ -3605,11 +3605,13 @@ export function App(): JSX.Element {
           isQrLoginPending={activeLoginMode === "qr" && !qrLoginChallenge}
         />
         {releaseHighlightsPayload && (
-          <ReleaseHighlightsModal
+          <Suspense fallback={null}>
+<ReleaseHighlightsModal
             payload={releaseHighlightsPayload}
             version={releaseHighlightsPayload.version}
             onDismiss={handleDismissReleaseHighlights}
           />
+</Suspense>
         )}
       </>
     );
@@ -3820,7 +3822,8 @@ export function App(): JSX.Element {
             transition={pageTransition}
           >
             {mainPage === "home" && (
-              <HomePage
+              <Suspense fallback={null}>
+<HomePage
                 games={filteredGames}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -3848,11 +3851,13 @@ export function App(): JSX.Element {
                 onPreviousControllerPage={() => navigateControllerPage(-1)}
                 onNextControllerPage={() => navigateControllerPage(1)}
               />
+</Suspense>
             )}
 
             {mainPage === "library" && (
               <PageErrorBoundary label="library">
-                <LibraryPage
+                <Suspense fallback={null}>
+<LibraryPage
                   games={filteredLibraryGames}
                   allGames={libraryGames}
                   playtimeData={playtime}
@@ -3875,19 +3880,22 @@ export function App(): JSX.Element {
                   onPreviousControllerPage={() => navigateControllerPage(-1)}
                   onNextControllerPage={() => navigateControllerPage(1)}
                 />
+</Suspense>
               </PageErrorBoundary>
             )}
           </m.div>
         </AnimatePresence>
         </PageErrorBoundary>
       </main>
-      <SettingsModalHost
+      <Suspense fallback={null}>
+<SettingsModalHost
         open={currentPage === "settings"}
         onClose={handleCloseSettings}
         onExitComplete={handleSettingsExitComplete}
       >
         {settingsMounted && (
-          <SettingsPage
+          <Suspense fallback={null}>
+<SettingsPage
             settings={settings}
             regions={regions}
             codecResults={codecResults}
@@ -3898,24 +3906,30 @@ export function App(): JSX.Element {
             focusSection={settingsFocusSection}
             onOpenWhatsNew={handleOpenWhatsNew}
           />
+</Suspense>
         )}
       </SettingsModalHost>
+</Suspense>
       {logoutConfirmModal}
       {removeAccountConfirmModal}
       {queueModalGame && streamStatus === "idle" && (
-        <QueueServerSelectModal
+        <Suspense fallback={null}>
+<QueueServerSelectModal
           game={queueModalGame}
           initialQueueData={queueModalData}
           onConfirm={handleQueueModalConfirm}
           onCancel={handleQueueModalCancel}
         />
+</Suspense>
       )}
       {releaseHighlightsPayload && (
-        <ReleaseHighlightsModal
+        <Suspense fallback={null}>
+<ReleaseHighlightsModal
           payload={releaseHighlightsPayload}
           version={releaseHighlightsPayload.version}
           onDismiss={handleDismissReleaseHighlights}
         />
+</Suspense>
       )}
     </div>
   );

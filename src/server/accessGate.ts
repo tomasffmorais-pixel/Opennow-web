@@ -1,11 +1,13 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { isIP } from "node:net";
 import type { Request, RequestHandler, Response } from "express";
 
 const COOKIE_NAME = "opennow_access";
 const COOKIE_TTL_SECONDS = 12 * 60 * 60;
 const MAX_ATTEMPTS = 8;
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_TRACKED_ADDRESSES = 10_000;
 
 const accessPassword = process.env.OPENNOW_ACCESS_PASSWORD ?? "";
 const signingSecret = process.env.SESSION_SECRET ?? "development-only-secret";
@@ -132,6 +134,19 @@ function clearAccessCookie(response: Response): void {
   );
 }
 
+function getClientAddress(request: Request): string {
+  // Render documents CF-Connecting-IP as the visitor IP header it overwrites at the edge.
+  const forwardedClientIp = request.get("cf-connecting-ip")?.trim();
+  if (forwardedClientIp && isIP(forwardedClientIp)) return forwardedClientIp;
+  return request.socket.remoteAddress ?? "unknown";
+}
+
+function pruneExpiredAttempts(now: number): void {
+  for (const [ip, state] of failedAttempts) {
+    if (now >= state.resetAt) failedAttempts.delete(ip);
+  }
+}
+
 function sendLoginPage(response: Response, status: number, message = ""): void {
   response.status(status);
   response.setHeader("Cache-Control", "no-store");
@@ -144,15 +159,24 @@ export const accessGateMiddleware: RequestHandler = (
   next,
 ): void => {
   if (request.path === "/__access/login" && request.method === "POST") {
-    const ip = request.ip || request.socket.remoteAddress || "unknown";
+    const ip = getClientAddress(request);
     const now = Date.now();
     let state = failedAttempts.get(ip);
+
+    if (!state && failedAttempts.size >= MAX_TRACKED_ADDRESSES) {
+      pruneExpiredAttempts(now);
+      if (failedAttempts.size >= MAX_TRACKED_ADDRESSES) {
+        const oldestAddress = failedAttempts.keys().next().value;
+        if (oldestAddress !== undefined) failedAttempts.delete(oldestAddress);
+      }
+    }
     if (!state || now >= state.resetAt) {
       state = { count: 0, resetAt: now + ATTEMPT_WINDOW_MS };
       failedAttempts.set(ip, state);
     }
 
     if (state.count >= MAX_ATTEMPTS) {
+      response.setHeader("Retry-After", String(Math.max(1, Math.ceil((state.resetAt - now) / 1000))));
       sendLoginPage(response, 429, "Demasiadas tentativas. Tenta novamente mais tarde.");
       return;
     }
@@ -160,6 +184,8 @@ export const accessGateMiddleware: RequestHandler = (
     const candidate = typeof request.body?.password === "string" ? request.body.password : "";
     if (!passwordMatches(candidate)) {
       state.count += 1;
+      failedAttempts.delete(ip);
+      failedAttempts.set(ip, state);
       sendLoginPage(response, 401, "Palavra-passe incorreta.");
       return;
     }
