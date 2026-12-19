@@ -41,6 +41,12 @@ describe("queue ad media fallback", () => {
         "queue-ad-placeholder",
       ),
     ).toBe(false);
+    expect(
+      shouldReportQueueAdMediaUnavailable(
+        queuedSession({ adId: "ad-1", idIsSynthetic: true }),
+        "ad-1",
+      ),
+    ).toBe(false);
     expect(shouldReportQueueAdMediaUnavailable(queuedSession(), "nvidia-ad-123")).toBe(false);
   });
 
