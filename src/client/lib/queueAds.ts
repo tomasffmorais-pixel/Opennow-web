@@ -64,7 +64,7 @@ export function shouldReportQueueAdMediaUnavailable(
   }
 
   const ad = getSessionAdItems(session.adState).find((candidate) => candidate.adId === adId);
-  return Boolean(ad && !getPreferredSessionAdMediaUrl(ad));
+  return Boolean(ad && !ad.idIsSynthetic && !getPreferredSessionAdMediaUrl(ad));
 }
 
 export function getEffectiveAdState(
@@ -125,19 +125,6 @@ export function getEffectiveAdState(
       },
     ],
   };
-}
-
-export function getQueueAdsWithoutMedia(adState: SessionAdState | undefined): SessionAdInfo[] {
-  if (!isSessionAdsRequired(adState)) {
-    return [];
-  }
-
-  return getSessionAdItems(adState).filter((ad) =>
-    ad.adId.trim().length > 0
-    && !ad.idIsSynthetic
-    && ad.adId !== "queue-ad-placeholder"
-    && !getPreferredSessionAdMediaUrl(ad),
-  );
 }
 
 export function mergeAdState(
