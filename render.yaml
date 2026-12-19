@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: opennow-private
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OPENNOW_ACCESS_PASSWORD
+        generateValue: true
