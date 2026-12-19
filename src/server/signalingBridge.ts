@@ -12,7 +12,8 @@ type ClientMessage =
   | { type: "answer"; payload: SendAnswerRequest }
   | { type: "ice"; payload: IceCandidatePayload }
   | { type: "keyframe"; payload: KeyframeRequest }
-  | { type: "disconnect" };
+  | { type: "disconnect" }
+  | { type: "heartbeat" };
 
 function originAllowed(request: IncomingMessage): boolean {
   const origin = request.headers.origin;
@@ -73,6 +74,8 @@ export function attachSignalingBridge(server: HttpServer): void {
           await signaling?.requestKeyframe(message.payload);
         } else if (message.type === "disconnect") {
           signaling?.disconnect();
+        } else if (message.type === "heartbeat") {
+          // Application-level keepalive for Render free web services.
         }
       })().catch((error) => send({ type: "event", payload: { type: "error", message: error instanceof Error ? error.message : String(error) } }));
     });
