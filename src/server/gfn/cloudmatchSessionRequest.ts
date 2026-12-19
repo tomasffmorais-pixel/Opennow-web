@@ -261,7 +261,6 @@ export function buildSessionRequestBody(
       partnerCustomData: "",
       accountLinked,
       enablePersistingInGameSettings: shouldEnableInGameSettingsPersistence(input),
-      userAge: 26,
       requestedStreamingFeatures: buildRequestedStreamingFeatures(
         input.settings,
         bitDepth,
@@ -329,7 +328,6 @@ export function buildClaimRequestBody(
       partnerCustomData: "",
       enablePersistingInGameSettings,
       secureRTSPSupported: false,
-      userAge: 26,
     },
     metaData: [],
   };
