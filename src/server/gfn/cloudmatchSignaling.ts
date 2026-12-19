@@ -221,6 +221,57 @@ export function extractHostFromUrl(url: string): string | null {
  * CloudMatch identity headers choose the streamer; converting an RTSPS URL to
  * a WSS URL does not create a WebRTC signaling peer.
  */
+type CloudMatchSignalingConnection = NonNullable<CloudMatchResponse["session"]["connectionInfo"]>[number];
+
+function normalizedResourcePath(connection: CloudMatchSignalingConnection): string {
+  return typeof connection.resourcePath === "string" ? connection.resourcePath.trim() : "";
+}
+
+function isWebRtcSignalingConnection(connection: CloudMatchSignalingConnection): boolean {
+  if (connection.usage !== 14) {
+    return false;
+  }
+
+  const resourcePath = normalizedResourcePath(connection);
+  if (connection.appLevelProtocol === 6 || /^rtsps?:\/\//i.test(resourcePath)) {
+    return false;
+  }
+
+  return (
+    connection.appLevelProtocol === 5
+    || /^wss:\/\//i.test(resourcePath)
+    || (connection.appLevelProtocol === undefined && /^\/nvst(?:\/|$)/i.test(resourcePath))
+  );
+}
+
+function isUsableSignalingHost(value: unknown): value is string {
+  if (typeof value !== "string") {
+    return false;
+  }
+  const host = value.trim();
+  return host.length > 0 && !host.startsWith(".") && !host.includes("..");
+}
+
+function getConnectionHost(connection: CloudMatchSignalingConnection | undefined): string | null {
+  if (!connection) {
+    return null;
+  }
+
+  const rawIp = Array.isArray(connection.ip) ? connection.ip[0] : connection.ip;
+  if (isUsableSignalingHost(rawIp)) {
+    return rawIp.trim();
+  }
+
+  const resourcePath = normalizedResourcePath(connection);
+  const extractedHost = extractHostFromUrl(resourcePath);
+  return isUsableSignalingHost(extractedHost) ? extractedHost : null;
+}
+
+/**
+ * Detect an incompatible CloudMatch allocation before opening a signaling
+ * socket. An RTSPS endpoint cannot be converted into a WebRTC peer by changing
+ * its URL scheme; NVIDIA must allocate appLevelProtocol 5 for this browser.
+ */
 export function getWebRtcAllocationError(response: CloudMatchResponse): string | null {
   if (!isReadySessionStatus(response.session.status)) {
     return null;
@@ -228,18 +279,21 @@ export function getWebRtcAllocationError(response: CloudMatchResponse): string |
 
   const signalingConnections = (response.session.connectionInfo ?? [])
     .filter((connection) => connection.usage === 14);
-  const hasWebRtcConnection = signalingConnections.some((connection) =>
-    connection.appLevelProtocol === 5 || /^wss:\/\//i.test(connection.resourcePath ?? "")
-  );
-  const hasClassicConnection = signalingConnections.some((connection) =>
-    connection.appLevelProtocol === 6 || /^rtsps?:\/\//i.test(connection.resourcePath ?? "")
-  );
+  const webRtcConnection = signalingConnections.find(isWebRtcSignalingConnection);
+  if (webRtcConnection) {
+    return null;
+  }
 
-  if (hasClassicConnection && !hasWebRtcConnection) {
+  const hasClassicConnection = signalingConnections.some((connection) => {
+    const resourcePath = normalizedResourcePath(connection);
+    return connection.appLevelProtocol === 6 || /^rtsps?:\/\//i.test(resourcePath);
+  });
+
+  if (hasClassicConnection) {
     return "NVIDIA allocated a classic RTSPS streamer (appLevelProtocol 6), but OpenNOW Web requires a BROWSER/WEBRTC session (appLevelProtocol 5). The CloudMatch session was created with an incompatible streamer.";
   }
 
-  return null;
+  return "NVIDIA marked the session ready but did not return a WebRTC signaling endpoint (usage 14, appLevelProtocol 5).";
 }
 
 export function resolveSignaling(response: CloudMatchResponse): {
@@ -255,46 +309,51 @@ export function resolveSignaling(response: CloudMatchResponse): {
   }
 
   const connections = response.session.connectionInfo ?? [];
-  const signalingConnection =
-    connections.find((conn) => conn.usage === 14 && conn.ip) ?? connections.find((conn) => conn.ip);
+  const signalingConnection = connections.find(isWebRtcSignalingConnection);
+  const webRtcHost = getConnectionHost(signalingConnection);
+  const isReady = isReadySessionStatus(response.session.status);
 
-  // Use the Rust-matching priority chain for server IP
-  const serverIp = streamingServerIp(response);
-  if (!serverIp) {
-    throw new Error("CloudMatch response did not include a signaling host");
+  if (isReady && (!signalingConnection || !webRtcHost)) {
+    throw new Error(
+      "NVIDIA returned a WebRTC signaling entry without a usable host. The session-control placeholder host cannot be used for the stream.",
+    );
   }
 
-  const resourcePath = signalingConnection?.resourcePath ?? "/nvst/";
+  // While the session is queued, usage 14 can contain a placeholder such as
+  // .cloudmatchbeta.nvidiagrid.net. Keep that out of the WSS URL and use only
+  // the session-control host for queue polling until NVIDIA publishes a real
+  // WebRTC signaling host.
+  const rawControlIp = response.session.sessionControlInfo?.ip;
+  const controlIp = Array.isArray(rawControlIp) ? rawControlIp[0] : rawControlIp;
+  const serverIp = webRtcHost
+    ?? (isUsableSignalingHost(controlIp) ? controlIp.trim() : "");
 
-  // Build signaling URL matching Rust's build_signaling_url() behavior:
-  // - rtsps://host:port -> extract host, convert to wss://host/nvst/
-  // - wss://... -> use as-is
-  // - /path -> wss://serverIp:443/path
-  // - fallback -> wss://serverIp:443/nvst/
-  const { signalingUrl, signalingHost } = buildSignalingUrl(resourcePath, serverIp);
+  const resourcePath = signalingConnection ? normalizedResourcePath(signalingConnection) || "/nvst/" : "";
+  const resolvedUrl = signalingConnection && webRtcHost
+    ? buildSignalingUrl(resourcePath, webRtcHost)
+    : null;
+  const signalingUrl = resolvedUrl?.signalingUrl ?? "";
+  const signalingHost = resolvedUrl?.signalingHost ?? null;
 
-  // Use the resolved signaling host (which may differ from serverIp if extracted from rtsps:// URL)
-  const effectiveHost = signalingHost ?? serverIp;
-  const signalingServer = effectiveHost.includes(":")
-    ? effectiveHost
-    : `${effectiveHost}:443`;
+  const effectiveHost = signalingHost ?? (signalingConnection && webRtcHost ? webRtcHost : "");
+  const signalingServer = effectiveHost
+    ? (effectiveHost.includes(":") ? effectiveHost : `${effectiveHost}:443`)
+    : "";
 
   const rtspsHost =
     connections
-      .map((connection) => typeof connection.resourcePath === "string"
-        ? extractHostFromUrl(connection.resourcePath)
-        : null)
+      .filter((connection) => connection.usage === 14 && connection.appLevelProtocol === 6)
+      .map((connection) => extractHostFromUrl(normalizedResourcePath(connection)))
       .find((host): host is string => Boolean(host)) ??
-    signalingHost ??
-    (isZoneHostname(serverIp) ? null : serverIp);
+    (serverIp && isZoneHostname(serverIp) ? null : serverIp || null);
 
   return {
     serverIp,
     signalingServer,
     signalingUrl,
-    mediaConnectionInfo: resolveMediaConnectionInfo(connections, serverIp, {
-      logMissing: isReadySessionStatus(response.session.status),
-    }),
+    mediaConnectionInfo: serverIp
+      ? resolveMediaConnectionInfo(connections, serverIp, { logMissing: isReady })
+      : undefined,
     rtspsEndpoints: collectRtspsEndpoints(connections, rtspsHost),
   };
 }
