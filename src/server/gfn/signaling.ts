@@ -12,6 +12,56 @@ import { GFN_PLAY_ORIGIN, GFN_USER_AGENT } from "./clientHeaders";
 
 const SIGNALING_CONNECT_TIMEOUT_MS = 20_000;
 
+/** Current GeForce NOW browser/native WebRTC signaling wire protocol. */
+export const GFN_SIGNALING_VERSION = "3.0";
+export const GFN_SIGNALING_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36";
+
+export function buildGfnSignInUrl(
+  signalingServer: string,
+  sessionId: string,
+  signalingUrl: string | undefined,
+  peerName: string,
+): string {
+  const fallbackHost = signalingServer.includes(":")
+    ? signalingServer
+    : `${signalingServer}:443`;
+  const baseUrl = signalingUrl?.trim() || `wss://${fallbackHost}/nvst/`;
+  const signInUrl = new URL(baseUrl);
+
+  signInUrl.protocol = "wss:";
+  const basePath = signInUrl.pathname.replace(/\\/+$/, "");
+  signInUrl.pathname = basePath.endsWith("/sign_in") ? basePath : `${basePath}/sign_in`;
+  signInUrl.search = "";
+  signInUrl.searchParams.set("peer_id", peerName);
+  signInUrl.searchParams.set("version", GFN_SIGNALING_VERSION);
+  signInUrl.searchParams.set("peer_role", "1");
+  signInUrl.searchParams.set("pairing_id", sessionId);
+  return signInUrl.toString();
+}
+
+export function buildGfnPeerInfoPacket(
+  ackid: number,
+  peerId: number,
+  peerName: string,
+  resolution = "1920x1080",
+) {
+  return {
+    ackid,
+    peer_info: {
+      browser: "Chrome",
+      browserVersion: "131.0.0.0",
+      connected: true,
+      id: peerId,
+      name: peerName,
+      peer_role: 1,
+      resolution,
+      version: 3,
+      signalingVersion: GFN_SIGNALING_VERSION,
+    },
+  };
+}
+
 interface SignalingMessage {
   ackid?: number;
   ack?: number;
@@ -45,21 +95,12 @@ export class GfnSignalingClient {
   ) {}
 
   private buildSignInUrl(): string {
-    const fallbackHost = this.signalingServer.includes(":")
-      ? this.signalingServer
-      : `${this.signalingServer}:443`;
-    const baseUrl = this.signalingUrl?.trim() || `wss://${fallbackHost}/nvst/`;
-    const signInUrl = new URL(baseUrl);
-
-    signInUrl.protocol = "wss:";
-    signInUrl.pathname = `${signInUrl.pathname.replace(/\/?$/, "/")}sign_in`;
-    signInUrl.search = "";
-    signInUrl.searchParams.set("peer_id", this.peerName);
-    signInUrl.searchParams.set("version", "2");
-    signInUrl.searchParams.set("peer_role", "1");
-    signInUrl.searchParams.set("pairing_id", this.sessionId);
-
-    const url = signInUrl.toString();
+    const url = buildGfnSignInUrl(
+      this.signalingServer,
+      this.sessionId,
+      this.signalingUrl,
+      this.peerName,
+    );
     console.log("[Signaling] URL:", url, "(server:", this.signalingServer, ", signalingUrl:", this.signalingUrl, ")");
     return url;
   }
@@ -103,19 +144,11 @@ export class GfnSignalingClient {
   }
 
   private sendPeerInfo(): void {
-    this.sendJson({
-      ackid: this.nextAckId(),
-      peer_info: {
-        browser: "Chrome",
-        browserVersion: "131",
-        connected: true,
-        id: this.peerId,
-        name: this.peerName,
-        peerRole: 0,
-        resolution: "1920x1080",
-        version: 2,
-      },
-    });
+    this.sendJson(buildGfnPeerInfoPacket(
+      this.nextAckId(),
+      this.peerId,
+      this.peerName,
+    ));
   }
 
   async connect(): Promise<void> {
@@ -132,16 +165,12 @@ export class GfnSignalingClient {
     console.log("[Signaling] Protocol:", protocol);
 
     await new Promise<void>((resolve, reject) => {
-      // Extract host:port for the Host header (matching Rust behavior)
-      const urlHost = url.replace(/^wss?:\/\//, "").split("/")[0];
-
       const ws = new WebSocket(url, protocol, {
-        rejectUnauthorized: false,
+        // Match the current GFN browser signaling handshake. The ws library
+        // generates Host, Sec-WebSocket-Key and protocol headers itself.
         headers: {
-          Host: urlHost,
           Origin: GFN_PLAY_ORIGIN,
-          "User-Agent": GFN_USER_AGENT,
-          "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
+          "User-Agent": GFN_SIGNALING_USER_AGENT,
         },
       });
 
@@ -242,6 +271,13 @@ export class GfnSignalingClient {
     if (parsed.error === "peerRemoved") {
       console.log("[Signaling] Received peerRemoved signaling error");
       this.emit({ type: "disconnected", reason: "peerRemoved" });
+      return;
+    }
+    if (typeof parsed.error === "string" && parsed.error.length > 0) {
+      const message = `Signaling server rejected the connection (${parsed.error})`;
+      console.error("[Signaling]", message);
+      this.emit({ type: "error", message });
+      this.emit({ type: "disconnected", reason: `signaling server error: ${parsed.error}` });
       return;
     }
 
