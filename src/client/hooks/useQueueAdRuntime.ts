@@ -26,6 +26,8 @@ import {
   getNextAdReportAction,
   getNextQueueAd,
   mergePolledSessionState,
+  shouldReportQueueAdMediaUnavailable,
+  shouldUseQueueAdPolling,
 } from "../lib/queueAds";
 
 type TranslateFunction = typeof import("../i18n").t;
@@ -34,8 +36,9 @@ const SESSION_AD_PROGRESS_CHECK_INTERVAL_MS = 1000;
 const SESSION_AD_START_TIMEOUT_MS = 30000;
 const SESSION_AD_FORCE_PLAY_TIMEOUT_MS = 10000;
 const SESSION_AD_STUCK_TIMEOUT_MS = 30000;
+const QUEUE_AD_MISSING_MEDIA_GRACE_MS = 5000;
 
-type QueueAdCancelReason = "error" | "other";
+type QueueAdCancelReason = "error" | "other" | "FAILED_TO_REQUEST_ADS";
 type QueueAdErrorInfo = "Ad play timeout" | "Ad video is stuck" | "Error loading url";
 
 type QueueAdMetrics = {
@@ -56,6 +59,7 @@ type QueueAdReportOptions = {
 type QueueAdReportPayload = {
   watchedTimeInMs: number | undefined;
   pausedTimeInMs: number;
+  adDurationInMs: number | undefined;
   cancelReason: QueueAdCancelReason | undefined;
   errorInfo: QueueAdErrorInfo | undefined;
 };
@@ -184,6 +188,10 @@ export function useQueueAdRuntime({
     return {
       watchedTimeInMs,
       pausedTimeInMs,
+      adDurationInMs:
+        action === "cancel" && options?.cancelReason === "FAILED_TO_REQUEST_ADS"
+          ? 0
+          : undefined,
       cancelReason: action === "cancel" ? options?.cancelReason : undefined,
       errorInfo: action === "cancel" ? options?.errorInfo : undefined,
     };
@@ -458,6 +466,67 @@ export function useQueueAdRuntime({
   useEffect(() => {
     reportQueueAdActionRef.current = reportQueueAdAction;
   }, [reportQueueAdAction]);
+
+  // When NVIDIA requires a real queue ad but provides no playable media URL,
+  // StreamLoading intentionally has no video element to emit an error event.
+  // Report the browser client's FAILED_TO_REQUEST_ADS action after a short
+  // grace period so the queue does not remain paused waiting for an event that
+  // can never happen. This does not skip an available ad or invent an ad ID.
+  useEffect(() => {
+    const currentSession = sessionRef.current;
+    const adId = activeQueueAd?.adId;
+    if (
+      !currentSession
+      || !adId
+      || adReportStateRef.current[adId]
+      || !shouldUseQueueAdPolling(currentSession, subscriptionInfo, authSession)
+      || !shouldReportQueueAdMediaUnavailable(
+        currentSession,
+        adId,
+        activeQueueAdMediaUrl ?? adMediaUrlCacheRef.current[adId],
+      )
+    ) {
+      return undefined;
+    }
+
+    const sessionId = currentSession.sessionId;
+    const timeout = window.setTimeout(() => {
+      const latestSession = sessionRef.current;
+      if (
+        !latestSession
+        || latestSession.sessionId !== sessionId
+        || adReportStateRef.current[adId]
+        || !shouldUseQueueAdPolling(latestSession, subscriptionInfo, authSession)
+        || !shouldReportQueueAdMediaUnavailable(
+          latestSession,
+          adId,
+          adMediaUrlCacheRef.current[adId],
+        )
+      ) {
+        return;
+      }
+
+      console.warn(
+        `[QueueAds] No playable media URL was returned for required ad ${adId}; reporting FAILED_TO_REQUEST_ADS.`,
+      );
+      adReportStateRef.current[adId] = "cancel";
+      clearQueueAdWatchdogs();
+      reportQueueAdActionRef.current(adId, "cancel", {
+        cancelReason: "FAILED_TO_REQUEST_ADS",
+      });
+    }, QUEUE_AD_MISSING_MEDIA_GRACE_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    activeQueueAd?.adId,
+    activeQueueAdMediaUrl,
+    authSession,
+    clearQueueAdWatchdogs,
+    session?.adState,
+    session?.sessionId,
+    sessionRef,
+    subscriptionInfo,
+  ]);
 
   const effectiveAdState = getEffectiveAdState(t, session, subscriptionInfo, authSession);
   const activeQueueAd = useMemo(
