@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchPrintedWasteQueue,
   fetchPrintedWasteServerMapping,
+  isSelectablePrintedWasteZone,
 } from "./printedWaste";
 
 afterEach(() => {
@@ -76,5 +77,24 @@ describe("PrintedWaste public queue adapter", () => {
       },
     });
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe("PrintedWaste server selection", () => {
+  it("only accepts listed standard zones that are not marked as decommissioned", () => {
+    const queueData = {
+      "NP-FRA-07": { QueuePosition: 2, "Last Updated": 1, Region: "EU" },
+      "NP-AMS-06": { QueuePosition: 4, "Last Updated": 1, Region: "EU" },
+    };
+    const mapping = {
+      "NP-FRA-07": { nuked: true },
+      "NP-AMS-06": { title: "Amsterdam" },
+    };
+
+    expect(isSelectablePrintedWasteZone("NP-AMS-06", queueData, mapping)).toBe(true);
+    expect(isSelectablePrintedWasteZone("NP-FRA-07", queueData, mapping)).toBe(false);
+    expect(isSelectablePrintedWasteZone("NP-LON-01", queueData, mapping)).toBe(false);
+    expect(isSelectablePrintedWasteZone("not-a-zone", queueData, mapping)).toBe(false);
   });
 });
