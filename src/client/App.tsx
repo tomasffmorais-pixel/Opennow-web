@@ -136,7 +136,7 @@ function isNvidiaProvider(provider: LoginProvider | null | undefined): boolean {
   return (provider?.code ?? "").trim().toUpperCase() === "NVIDIA";
 }
 
-const SESSION_READY_POLL_INTERVAL_MS = 2000;
+const SESSION_READY_POLL_INTERVAL_MS = 1000;
 const SESSION_AD_POLL_INTERVAL_MS = 30000;
 const PLAYTIME_RESYNC_INTERVAL_MS = 5 * 60 * 1000;
 const FREE_TIER_30_MIN_WARNING_SECONDS = 30 * 60;
@@ -2670,7 +2670,10 @@ export function App(): JSX.Element {
         // quickly when reportSessionAd clears isAdsRequired (which only updates
         // sessionRef, not the local latestSession variable).  Standard 2 s intervals
         // are kept as a single sleep since they're already short.
-        if (pollIntervalMs > SESSION_READY_POLL_INTERVAL_MS) {
+        if (attempt === 1 && pollIntervalMs === SESSION_READY_POLL_INTERVAL_MS) {
+          // The create-session response already contains the first queue state.
+          // Poll immediately so a session that is ready does not pay an extra interval.
+        } else if (pollIntervalMs > SESSION_READY_POLL_INTERVAL_MS) {
           const tickMs = 500;
           let elapsed = 0;
           while (elapsed < pollIntervalMs) {
