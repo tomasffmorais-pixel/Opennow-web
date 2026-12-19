@@ -44,6 +44,9 @@ import {
   SIGNALING_RECOVERY_ATTEMPT_DELAYS_MS,
   SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS,
   SIGNALING_REMOTE_ICE_GRACE_MS,
+  STREAM_FIRST_VIDEO_FRAME_TIMEOUT_MS,
+  STREAM_SIGNALING_OFFER_TIMEOUT_MS,
+  getStreamStartupStallPhase,
   isExpectedNativeSessionClose,
   shouldTreatSignalingCloseAsCompleted,
   readStreamClipboardText,
@@ -372,6 +375,11 @@ export function App(): JSX.Element {
   }, [streamStatus]);
 
   const streamVideoReady = isStreamVideoReady(streamStatus, diagnosticsVideoReady, videoElementHasFrame);
+  const streamVideoReadyRef = useRef(streamVideoReady);
+
+  useEffect(() => {
+    streamVideoReadyRef.current = streamVideoReady;
+  }, [streamVideoReady]);
 
   useEffect(() => {
     if (streamStatus === "idle" || !streamVideoReady || streamRevealComplete) return undefined;
@@ -830,17 +838,30 @@ export function App(): JSX.Element {
       const activeSessionId = sessionRef.current?.sessionId;
       if (
         streamStatusRef.current !== "streaming"
+        || !streamVideoReadyRef.current
         || !activeSessionId
         || activeSessionId !== sessionId
       ) {
         return;
       }
       console.log(
-        `[Recovery] Stream remained stable for ${SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS}ms; resetting recovery budget`,
+        `[Recovery] Stream remained stable with a decoded video frame for ${SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS}ms; resetting recovery budget`,
       );
       resetSignalingRecoveryState({ keepExplicitShutdown: true });
     }, SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS);
   }, [resetSignalingRecoveryState]);
+
+  // Only reset the recovery budget after real media has arrived. An SDP offer
+  // alone is not proof that the game is visible to the player.
+  useEffect(() => {
+    if (streamStatus !== "streaming" || !streamVideoReady) {
+      return;
+    }
+    const activeSessionId = session?.sessionId;
+    if (activeSessionId) {
+      scheduleStableRecoveryReset(activeSessionId);
+    }
+  }, [scheduleStableRecoveryReset, session?.sessionId, streamStatus, streamVideoReady]);
 
   const disconnectSignalingControlled = useCallback(async (): Promise<void> => {
     pendingControlledDisconnectsRef.current += 1;
@@ -2034,6 +2055,150 @@ export function App(): JSX.Element {
     resolveSessionClaimAppId,
     buildCurrentStreamSettings,
     resolveSubscriptionInfoForLaunch,
+  ]);
+
+  // GFN can accept the signaling WebSocket but never deliver an offer, or
+  // complete SDP negotiation without delivering a first video frame. Neither
+  // case previously had a timeout, so the launch screen could remain forever.
+  useEffect(() => {
+    const activeSessionId = session?.sessionId;
+    if (!activeSessionId || launchError) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let timer: number | null = null;
+
+    const currentPhase = () => getStreamStartupStallPhase(
+      streamStatusRef.current,
+      streamVideoReadyRef.current,
+    );
+
+    const failStalledStartup = (phase: "offer" | "first-frame", error?: unknown): void => {
+      if (cancelled || sessionRef.current?.sessionId !== activeSessionId) {
+        return;
+      }
+
+      if (error) {
+        console.error("[Recovery] Startup watchdog exhausted its recovery budget:", error);
+      }
+      console.error(
+        phase === "offer"
+          ? "[Recovery] The signaling socket opened but no WebRTC offer arrived."
+          : "[Recovery] WebRTC negotiated, but no first video frame arrived.",
+      );
+
+      clientRef.current?.dispose();
+      clientRef.current = null;
+      launchInFlightRef.current = false;
+      setLaunchError({
+        stage: "connecting",
+        title: t("errors.sessionConnectionLostTitle"),
+        description: phase === "offer"
+          ? t("errors.resumeAttachFailedDescription")
+          : t("errors.sessionConnectionLostDescription"),
+        codeLabel: phase === "offer" ? "SIGNALING_OFFER_TIMEOUT" : "FIRST_VIDEO_FRAME_TIMEOUT",
+      });
+      resetLaunchRuntime({ keepLaunchError: true, keepStreamingContext: true });
+      void refreshNavbarActiveSession();
+    };
+
+    const schedule = (): void => {
+      if (cancelled) {
+        return;
+      }
+      const phase = currentPhase();
+      if (!phase) {
+        return;
+      }
+      const delay = phase === "offer"
+        ? STREAM_SIGNALING_OFFER_TIMEOUT_MS
+        : STREAM_FIRST_VIDEO_FRAME_TIMEOUT_MS;
+      timer = window.setTimeout(() => {
+        void handleTimeout(phase);
+      }, delay);
+    };
+
+    const handleTimeout = async (scheduledPhase: "offer" | "first-frame"): Promise<void> => {
+      if (cancelled || sessionRef.current?.sessionId !== activeSessionId) {
+        return;
+      }
+
+      const phase = currentPhase();
+      if (!phase) {
+        return;
+      }
+      if (phase !== scheduledPhase) {
+        schedule();
+        return;
+      }
+
+      const recoveryState = signalingRecoveryRef.current;
+      if (
+        recoveryState.explicitShutdown
+        || launchAbortRef.current
+        || streamStatusRef.current === "idle"
+      ) {
+        return;
+      }
+
+      if (recoveryState.attemptCount >= SIGNALING_RECOVERY_ATTEMPT_DELAYS_MS.length) {
+        failStalledStartup(phase);
+        return;
+      }
+
+      const reason = phase === "offer"
+        ? "Timed out waiting for the GFN WebRTC offer"
+        : "Timed out waiting for the first decoded video frame";
+      console.warn(
+        `[Recovery] Startup watchdog: ${reason}; attempt ${recoveryState.attemptCount + 1}/${SIGNALING_RECOVERY_ATTEMPT_DELAYS_MS.length}`,
+      );
+
+      try {
+        const recovered = await attemptSessionRecovery(reason);
+        if (cancelled || sessionRef.current?.sessionId !== activeSessionId) {
+          return;
+        }
+        if (!recovered) {
+          if (
+            signalingRecoveryRef.current.explicitShutdown
+            || launchAbortRef.current
+            || streamStatusRef.current === "idle"
+          ) {
+            return;
+          }
+          failStalledStartup(phase);
+          return;
+        }
+
+        // If signaling reconnects but the server still sends no offer, retry
+        // once more after the same bounded timeout. If an offer arrives, the
+        // effect re-runs and switches to the first-frame timeout instead.
+        schedule();
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        failStalledStartup(phase, error);
+      }
+    };
+
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [
+    attemptSessionRecovery,
+    launchError,
+    refreshNavbarActiveSession,
+    resetLaunchRuntime,
+    session?.sessionId,
+    streamStatus,
+    streamVideoReady,
+    t,
   ]);
 
   const handleExpectedNativeSessionClose = useCallback((reason: string): void => {
