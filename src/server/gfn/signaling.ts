@@ -150,7 +150,7 @@ export class GfnSignalingClient {
       const isCurrentSocket = (): boolean => this.ws === ws && this.connectionGeneration === generation;
       let settled = false;
       const connectTimeout = setTimeout(() => {
-        fail(new Error(\`Signaling connection timed out after \${SIGNALING_CONNECT_TIMEOUT_MS / 1000} seconds.\`));
+        fail(new Error(`Signaling connection timed out after ${SIGNALING_CONNECT_TIMEOUT_MS / 1000} seconds.`));
       }, SIGNALING_CONNECT_TIMEOUT_MS);
 
       const fail = (error: Error): void => {
@@ -159,7 +159,7 @@ export class GfnSignalingClient {
         }
         settled = true;
         clearTimeout(connectTimeout);
-        this.emit({ type: "error", message: \`Signaling connect failed: \${error.message}\` });
+        this.emit({ type: "error", message: `Signaling connect failed: ${error.message}` });
         reject(error);
         ws.terminate();
       };
@@ -192,7 +192,7 @@ export class GfnSignalingClient {
           settled = true;
           const reasonText = typeof reason === "string" ? reason.toString("utf8") : "";
           const error = new Error(reasonText
-            ? \`Signaling closed before connection opened: \${reasonText}\`
+            ? `Signaling closed before connection opened: ${reasonText}`
             : "Signaling closed before connection opened.");
           this.emit({ type: "error", message: error.message });
           reject(error);
