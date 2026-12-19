@@ -184,6 +184,19 @@
       "playNow": "Play Now",
       "variant": "{{variant}}",
       "storeCount": "{{count}} stores"
+    },
+    "desktop": {
+      "title": "Home",
+      "continuePlaying": "Continue playing",
+      "featured": "Featured",
+      "jumpBackIn": "Jump back in",
+      "favourites": "Favourites",
+      "yourLibrary": "Your library",
+      "exploreCatalogue": "Explore catalogue",
+      "seeAll": "See all",
+      "emptyLibrary": "Your library is empty. Browse the catalogue to find a game.",
+      "featuredSlides": "Featured games",
+      "showFeatured": "Show {{title}}"
     }
   },
   "library": {
