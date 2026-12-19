@@ -168,27 +168,18 @@ export async function normalizeIceServers(response: CloudMatchResponse): Promise
  */
 export function streamingServerIp(response: CloudMatchResponse): string | null {
   const connections = response.session.connectionInfo ?? [];
-  const sigConn = connections.find((conn) => conn.usage === 14);
-
-  if (sigConn) {
-    // Priority 1: Direct IP field
-    const rawIp = sigConn.ip;
-    const directIp = Array.isArray(rawIp) ? rawIp[0] : rawIp;
-    if (directIp && directIp.length > 0) {
-      return directIp;
-    }
-
-    // Priority 2: Extract host from resourcePath (Alliance format: rtsps://host:port)
-    if (sigConn.resourcePath) {
-      const host = extractHostFromUrl(sigConn.resourcePath);
-      if (host) return host;
-    }
+  const signalingConnection = connections.find(isWebRtcSignalingConnection);
+  const webRtcHost = getConnectionHost(signalingConnection);
+  if (webRtcHost) {
+    return webRtcHost;
   }
 
-  // Priority 3: sessionControlInfo.ip
-  const controlIp = response.session.sessionControlInfo?.ip;
-  if (controlIp && controlIp.length > 0) {
-    return Array.isArray(controlIp) ? controlIp[0] : controlIp;
+  // While queued, usage 14 may contain a placeholder such as
+  // .cloudmatchbeta.nvidiagrid.net. Never turn it into a direct-poll URL.
+  const rawControlIp = response.session.sessionControlInfo?.ip;
+  const controlIp = Array.isArray(rawControlIp) ? rawControlIp[0] : rawControlIp;
+  if (isUsableSignalingHost(controlIp) && !isZoneHostname(controlIp.trim())) {
+    return controlIp.trim();
   }
 
   return null;
