@@ -2906,13 +2906,9 @@ export function App(): JSX.Element {
           window.openNow.fetchPrintedWasteServerMapping(),
         ]);
 
-        if (queueResult.status !== "fulfilled" || mappingResult.status !== "fulfilled") {
+        if (queueResult.status !== "fulfilled") {
           console.warn(
-            "[QueueServerSelect] PrintedWaste unavailable, skipping queue checks and launching with default routing.",
-            {
-              queueStatus: queueResult.status,
-              mappingStatus: mappingResult.status,
-            },
+            "[QueueServerSelect] PrintedWaste queue unavailable, skipping queue overview.",
           );
           setQueueModalData(null);
           void handlePlayGame(game);
@@ -2920,13 +2916,20 @@ export function App(): JSX.Element {
         }
 
         const queueData = queueResult.value;
+        const serverMapping = mappingResult.status === "fulfilled" ? mappingResult.value : {};
+        if (mappingResult.status !== "fulfilled") {
+          console.warn(
+            "[QueueServerSelect] Server labels unavailable; showing queue rows with their zone IDs.",
+          );
+        }
+
         if (!queueData || Object.keys(queueData).length === 0) {
           setQueueModalData(null);
           void handlePlayGame(game);
           return;
         }
 
-        if (!hasAnyEligiblePrintedWasteZone(queueData, mappingResult.value)) {
+        if (!hasAnyEligiblePrintedWasteZone(queueData, serverMapping)) {
           console.warn(
             "[QueueServerSelect] No eligible non-nuked PrintedWaste zones available, skipping queue checks.",
           );
