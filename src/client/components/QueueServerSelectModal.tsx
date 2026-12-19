@@ -11,7 +11,7 @@ import { isStandardGfnZone } from "@shared/gfn";
 interface Props {
   game: GameInfo;
   initialQueueData?: PrintedWasteQueueData | null;
-  onConfirm: (zoneUrl: string | null) => void;
+  onConfirm: (serverZoneId: string | null) => void;
   onCancel: () => void;
 }
 
@@ -206,7 +206,7 @@ export function QueueServerSelectModal({
         </header>
 
         <div style={noticeStyle}>
-          Esta lista é apenas informativa. As estimativas vêm da PrintedWaste, podem ter atraso e não alteram a tua região nem contornam a fila.
+          Escolhe “Selecionar” para iniciar na zona indicada. A NVIDIA continua a gerir a atribuição do equipamento e a fila; esta escolha não contorna a espera.
         </div>
 
         <main style={scrollBodyStyle} aria-live="polite">
@@ -247,6 +247,15 @@ export function QueueServerSelectModal({
                             <div style={serverCellStyle}>
                               <strong>{zone.title}</strong>
                               {zone.title !== zone.zoneId && <small>{zone.zoneId}</small>}
+                              <button
+                                type="button"
+                                style={selectServerButtonStyle}
+                                disabled={!mappingLoaded || mappingWarning || mapping[zone.zoneId]?.nuked === true}
+                                onClick={() => onConfirm(zone.zoneId)}
+                                aria-label={`Jogar em ${zone.title}`}
+                              >
+                                Selecionar
+                              </button>
                             </div>
                             <strong style={queueCellStyle}>#{zone.queuePosition}</strong>
                             <span style={valueCellStyle}>{formatWait(zone.etaMs)}</span>
@@ -271,7 +280,7 @@ export function QueueServerSelectModal({
           <div style={footerActionsStyle}>
             <button type="button" onClick={onCancel} style={secondaryButtonStyle}>Cancelar</button>
             <button type="button" onClick={handleContinue} style={primaryButtonStyle}>
-              Continuar na região predefinida
+              Usar região predefinida
             </button>
           </div>
         </footer>
@@ -323,7 +332,11 @@ const rowStyle: React.CSSProperties = {
   display: "grid", gridTemplateColumns: "minmax(65px, 1.3fr) minmax(32px, .4fr) minmax(62px, .8fr) minmax(60px, .9fr)",
   gap: 4, alignItems: "center", padding: "10px 7px", borderTop: "1px solid var(--panel-border)", fontSize: 11,
 };
-const serverCellStyle: React.CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0, overflowWrap: "anywhere" };
+const serverCellStyle: React.CSSProperties = { display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0, overflowWrap: "anywhere" };
+const selectServerButtonStyle: React.CSSProperties = {
+  marginTop: 6, padding: "5px 8px", border: 0, borderRadius: 6, background: "var(--accent)",
+  color: "white", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+};
 const queueCellStyle: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 const valueCellStyle: React.CSSProperties = { color: "var(--ink-muted)", fontVariantNumeric: "tabular-nums" };
 const updatedCellStyle: React.CSSProperties = { color: "var(--ink-muted)", fontSize: 9, lineHeight: 1.35 };
