@@ -59,6 +59,7 @@ describe("CloudMatch WebRTC allocation", () => {
       serverIp: "streamer.example.test",
       signalingServer: "streamer.example.test:443",
       signalingUrl: "wss://streamer.example.test:443/nvst/",
+      rtspsEndpoints: [],
     });
   });
 
