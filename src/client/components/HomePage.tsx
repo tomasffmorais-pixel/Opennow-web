@@ -1,11 +1,10 @@
-import { Search, LayoutGrid, ArrowUpDown, Filter, ChevronDown, Gamepad2, Menu } from "lucide-react";
+import { Search, LayoutGrid, ArrowUpDown, Filter, ChevronDown, Gamepad2, Menu, Play, ChevronRight } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { JSX } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { isOwnedLibraryStatus } from "@shared/gfn";
 import type { CatalogFilterGroup, CatalogSortOption, GameInfo, GamePanelResult, GameVariant } from "@shared/gfn";
 import { getStoreDisplayName, getStoreIconComponent } from "./GameCard";
-import { GameCardListItem, useCatalogCardActionsRef } from "./GameCardListItem";
 import { appendImageType, appendUnique, gameMatchesActiveSession } from "../lib/controllerCatalogUi";
 import { useTranslation } from "../i18n";
 import { controllerButton, readControllerGamepadButtons } from "../utils/controllerGamepad";
@@ -37,6 +36,10 @@ const CONTROLLER_STORE_TILE_IMAGE_KEYS = [
 
 export interface HomePageProps {
   games: GameInfo[];
+  homeGames?: GameInfo[];
+  favoriteGameIds?: string[];
+  playtimeData?: Record<string, { lastPlayedAt?: string | null; totalSeconds?: number; sessionCount?: number }>;
+  onShowLibrary?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onPlayGame: (game: GameInfo) => void;
@@ -219,8 +222,97 @@ function ControllerStoreTile({
   );
 }
 
+function DesktopHomePosterCard({
+  game,
+  selected,
+  onSelect,
+  onPlay,
+}: {
+  game: GameInfo;
+  selected: boolean;
+  onSelect: () => void;
+  onPlay: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const artwork = game.imageUrl ?? game.screenshotUrl ?? game.screenshotUrls?.[0] ?? getControllerStoreImageCandidates(game, false)[0];
+  const storeName = getPrimaryStoreName(game);
+
+  return (
+    <article className={`desktop-home-poster${selected ? " is-selected" : ""}`}>
+      <button
+        type="button"
+        className="desktop-home-poster-art"
+        onClick={onSelect}
+        aria-label={t("gameCard.selectGame", { title: game.title })}
+      >
+        {artwork ? <img src={artwork} alt="" loading="lazy" /> : <span className="desktop-home-poster-fallback">{game.title.slice(0, 1)}</span>}
+        <span className="desktop-home-poster-shade" />
+      </button>
+      <button
+        type="button"
+        className="desktop-home-poster-play"
+        onClick={onPlay}
+        aria-label={t("gameCard.playGame", { title: game.title })}
+        title={t("app.actions.play")}
+      >
+        <Play size={15} fill="currentColor" />
+      </button>
+      <div className="desktop-home-poster-title" title={game.title}>{game.title}</div>
+      <div className="desktop-home-poster-store">{storeName}</div>
+    </article>
+  );
+}
+
+function DesktopHomeShelf({
+  title,
+  games,
+  selectedGameId,
+  onSelectGame,
+  onPlayGame,
+  onSeeAll,
+}: {
+  title: string;
+  games: GameInfo[];
+  selectedGameId: string;
+  onSelectGame: (id: string) => void;
+  onPlayGame: (game: GameInfo) => void;
+  onSeeAll?: () => void;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  if (games.length === 0) return null;
+
+  return (
+    <section className="desktop-home-shelf">
+      <div className="desktop-home-shelf-heading">
+        <h2>{title}</h2>
+        {onSeeAll && (
+          <button type="button" onClick={onSeeAll}>
+            {t("home.desktop.seeAll")}
+            <ChevronRight size={13} />
+          </button>
+        )}
+      </div>
+      <div className="desktop-home-poster-row">
+        {games.map((game) => (
+          <DesktopHomePosterCard
+            key={game.id}
+            game={game}
+            selected={game.id === selectedGameId}
+            onSelect={() => onSelectGame(game.id)}
+            onPlay={() => onPlayGame(game)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export const HomePage = memo(function HomePage({
   games,
+  homeGames,
+  favoriteGameIds = [],
+  playtimeData = {},
+  onShowLibrary,
   searchQuery,
   onSearchChange,
   onPlayGame,
@@ -248,12 +340,8 @@ export const HomePage = memo(function HomePage({
   onNextControllerPage,
 }: HomePageProps): JSX.Element {
   const { t } = useTranslation();
-  const catalogActionsRef = useCatalogCardActionsRef({
-    onPlayGame,
-    onSelectGame,
-    onSelectGameVariant,
-  });
   const [controllerHeroIndex, setControllerHeroIndex] = useState(0);
+  const [desktopHeroIndex, setDesktopHeroIndex] = useState(0);
   const [focusedRowIndex, setFocusedRowIndex] = useState(0);
   const [focusedColumnIndex, setFocusedColumnIndex] = useState(0);
   const [controllerSearchOpen, setControllerSearchOpen] = useState(false);
@@ -278,6 +366,43 @@ export const HomePage = memo(function HomePage({
     () => storeHeroGames.slice(0, 6),
     [storeHeroGames],
   );
+  const homeLibraryGames = useMemo(() => homeGames ?? games.filter((game) => (
+    game.variants.some((variant) => variant.inLibrary || variant.librarySelected || isOwnedLibraryStatus(variant.libraryStatus))
+  )), [games, homeGames]);
+  const lastPlayedTimestamp = (game: GameInfo): number => {
+    const value = playtimeData[game.id]?.lastPlayedAt ?? game.lastPlayed ?? "";
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const recentlyPlayedGames = useMemo(() => homeLibraryGames
+    .filter((game) => lastPlayedTimestamp(game) > 0)
+    .sort((left, right) => lastPlayedTimestamp(right) - lastPlayedTimestamp(left))
+    .slice(0, 10), [homeLibraryGames, playtimeData]);
+  const favoriteGames = useMemo(() => homeLibraryGames
+    .filter((game) => favoriteGameIds.includes(game.id))
+    .slice(0, 10), [favoriteGameIds, homeLibraryGames]);
+  const remainingLibraryGames = useMemo(() => {
+    const excluded = new Set([...recentlyPlayedGames, ...favoriteGames].map((game) => game.id));
+    return homeLibraryGames.filter((game) => !excluded.has(game.id)).slice(0, 10);
+  }, [favoriteGames, homeLibraryGames, recentlyPlayedGames]);
+  const desktopHeroGames = useMemo(() => {
+    const ordered = [
+      ...recentlyPlayedGames.slice(0, 1),
+      ...favoriteGames.slice(0, 2),
+      ...homeLibraryGames.slice(0, 3),
+      ...storeHeroGames.slice(0, 4),
+      ...games.slice(0, 3),
+    ];
+    const seen = new Set<string>();
+    return ordered.filter((game) => {
+      if (seen.has(game.id)) return false;
+      seen.add(game.id);
+      return true;
+    }).slice(0, 6);
+  }, [favoriteGames, games, homeLibraryGames, recentlyPlayedGames, storeHeroGames]);
+  const desktopHeroGame = desktopHeroGames[desktopHeroIndex] ?? desktopHeroGames[0] ?? null;
+  const desktopHeroImageUrl = desktopHeroGame ? getControllerStoreImageCandidates(desktopHeroGame, true)[0] : undefined;
+  const desktopHeroWasPlayed = desktopHeroGame ? lastPlayedTimestamp(desktopHeroGame) > 0 : false;
 
   const focusTile = (rowIndex: number, columnIndex: number): void => {
     if (controllerSections.length === 0) return;
@@ -338,6 +463,18 @@ export const HomePage = memo(function HomePage({
     if (!controllerMode) return;
     setControllerHeroIndex(0);
   }, [controllerHeroGames, controllerMode]);
+
+  useEffect(() => {
+    setDesktopHeroIndex(0);
+  }, [desktopHeroGames]);
+
+  useEffect(() => {
+    if (controllerMode || desktopHeroGames.length <= 1) return;
+    const interval = window.setInterval(() => {
+      setDesktopHeroIndex((index) => (index + 1) % desktopHeroGames.length);
+    }, CONTROLLER_STORE_HERO_ROTATION_MS);
+    return () => window.clearInterval(interval);
+  }, [controllerMode, desktopHeroGames.length]);
 
   useEffect(() => {
     if (!controllerMode || controllerHeroGames.length <= 1) return;
@@ -484,19 +621,6 @@ export const HomePage = memo(function HomePage({
       stopGamepadNavigation();
     };
   }, [controllerMode, controllerSearchOpen, onNextControllerPage, onPreviousControllerPage]);
-
-  const gameGridItems = useMemo(
-    () => games.map((game) => (
-      <GameCardListItem
-        key={game.id}
-        game={game}
-        isSelected={game.id === selectedGameId}
-        selectedVariantId={selectedVariantByGameId[game.id]}
-        actionsRef={catalogActionsRef}
-      />
-    )),
-    [catalogActionsRef, games, selectedGameId, selectedVariantByGameId],
-  );
 
   if (controllerMode) {
     const showInitialLoading = isLoading && controllerSections.length === 0;
@@ -681,6 +805,195 @@ export const HomePage = memo(function HomePage({
 
   const hasGames = games.length > 0;
   const showInitialLoading = isLoading && !hasGames;
+  const visibleFilterGroups = filterGroups.filter((group) => ["digital_store", "genre", "subscriptions"].includes(group.id));
+  const activeFilterCount = selectedFilterIds.length;
+  const countLabel = showInitialLoading
+    ? t("home.count.loading")
+    : totalCount > games.length && supportedCount > 0
+      ? t("home.count.shownTotalSupported", { shown: games.length, total: totalCount, supported: supportedCount })
+      : totalCount > games.length
+        ? t("home.count.shownTotal", { shown: games.length, total: totalCount })
+        : supportedCount > 0
+          ? t("home.count.shownSupported", { shown: games.length, supported: supportedCount })
+          : t("home.count.shown", { shown: games.length });
+  const personalIds = new Set(homeLibraryGames.map((game) => game.id));
+  const catalogShelfGames = games.filter((game) => !personalIds.has(game.id)).slice(0, 10);
+  const visibleCatalogShelf = catalogShelfGames.length > 0 ? catalogShelfGames : games.slice(0, 10);
+  const selectHeroDetails = (): void => {
+    if (desktopHeroGame) onSelectGame(desktopHeroGame.id);
+    onShowLibrary?.();
+  };
+
+  return (
+    <div className="home-page home-page--desktop">
+      <div
+        className="desktop-home-backdrop"
+        aria-hidden="true"
+        style={desktopHeroImageUrl ? { backgroundImage: `url("${desktopHeroImageUrl}")` } : undefined}
+      />
+      <div className="desktop-home-scroll">
+        <header className="desktop-home-header">
+          <div className="desktop-home-heading">
+            <h1>{t("home.desktop.title")}</h1>
+            <p>{countLabel}</p>
+          </div>
+          <div className="home-toolbar desktop-home-toolbar">
+            <div className="home-search">
+              <Search className="home-search-icon" size={16} />
+              <input
+                type="text"
+                className="home-search-input"
+                placeholder={t("home.searchPlaceholder")}
+                value={searchQuery}
+                onChange={(event) => onSearchChange(event.target.value)}
+                aria-label={t("home.searchPlaceholder")}
+              />
+            </div>
+            {visibleFilterGroups.length > 0 && (
+              <details className="home-filter-dropdown">
+                <summary className="home-filter-dropdown-trigger">
+                  <span className="home-filter-dropdown-label">
+                    <Filter size={14} />
+                    {t("home.filters")}
+                  </span>
+                  {activeFilterCount > 0 && <span className="home-filter-dropdown-count">{activeFilterCount}</span>}
+                  <ChevronDown size={14} className="home-filter-dropdown-chevron" />
+                </summary>
+                <div className="home-filter-dropdown-menu">
+                  {visibleFilterGroups.map((group) => (
+                    <div key={group.id} className="home-filter-dropdown-group">
+                      <div className="home-filter-group-label">{group.label}</div>
+                      <div className="home-filter-chips">
+                        {group.options.slice(0, group.id === "genre" ? 8 : group.options.length).map((option) => {
+                          const active = selectedFilterIds.includes(option.id);
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              className={`home-filter-chip ${active ? "active" : ""}`}
+                              onClick={() => onToggleFilter(option.id)}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+            {sortOptions.length > 0 && (
+              <div className="home-sort">
+                <ArrowUpDown size={14} />
+                <SelectDropdown
+                  value={selectedSortId}
+                  options={sortOptions.map((option) => ({ value: option.id, label: option.label }))}
+                  onChange={onSortChange}
+                  disabled={showInitialLoading}
+                  ariaLabel={t("home.sortAriaLabel")}
+                />
+              </div>
+            )}
+          </div>
+        </header>
+
+        {desktopHeroGame && (
+          <section
+            className="desktop-home-hero"
+            aria-label={desktopHeroGame.title}
+            style={desktopHeroImageUrl ? { backgroundImage: `url("${desktopHeroImageUrl}")` } : undefined}
+          >
+            <div className="desktop-home-hero-scrim" />
+            <div className="desktop-home-hero-content">
+              <span className="desktop-home-eyebrow">
+                {desktopHeroWasPlayed ? t("home.desktop.continuePlaying") : t("home.desktop.featured")}
+              </span>
+              <h2>{desktopHeroGame.title}</h2>
+              <p>
+                {[getPrimaryStoreName(desktopHeroGame), getPrimaryGenre(desktopHeroGame)]
+                  .filter(Boolean)
+                  .join("  ·  ")}
+              </p>
+              <div className="desktop-home-hero-actions">
+                <button type="button" className="desktop-home-play" onClick={() => launchGame(desktopHeroGame)}>
+                  <Play size={14} fill="currentColor" />
+                  {t("app.actions.play")}
+                </button>
+                <button type="button" className="desktop-home-details" onClick={selectHeroDetails}>
+                  {t("library.moreInfo")}
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+            {desktopHeroGames.length > 1 && (
+              <div className="desktop-home-hero-dots" aria-label={t("home.desktop.featuredSlides")}>
+                {desktopHeroGames.map((game, index) => (
+                  <button
+                    key={game.id}
+                    type="button"
+                    className={index === desktopHeroIndex ? "active" : ""}
+                    onClick={() => setDesktopHeroIndex(index)}
+                    aria-label={t("home.desktop.showFeatured", { title: game.title })}
+                    aria-pressed={index === desktopHeroIndex}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {recentlyPlayedGames.length === 0 && favoriteGames.length === 0 && homeLibraryGames.length === 0 && !isLoading && (
+          <div className="desktop-home-empty">
+            <Gamepad2 size={26} />
+            <span>{t("home.desktop.emptyLibrary")}</span>
+          </div>
+        )}
+
+        <div className="desktop-home-shelves">
+          <DesktopHomeShelf
+            title={t("home.desktop.jumpBackIn")}
+            games={recentlyPlayedGames}
+            selectedGameId={selectedGameId}
+            onSelectGame={onSelectGame}
+            onPlayGame={launchGame}
+            onSeeAll={onShowLibrary}
+          />
+          <DesktopHomeShelf
+            title={t("home.desktop.favourites")}
+            games={favoriteGames}
+            selectedGameId={selectedGameId}
+            onSelectGame={onSelectGame}
+            onPlayGame={launchGame}
+            onSeeAll={onShowLibrary}
+          />
+          <DesktopHomeShelf
+            title={t("home.desktop.yourLibrary")}
+            games={remainingLibraryGames}
+            selectedGameId={selectedGameId}
+            onSelectGame={onSelectGame}
+            onPlayGame={launchGame}
+            onSeeAll={onShowLibrary}
+          />
+          <DesktopHomeShelf
+            title={t("home.desktop.exploreCatalogue")}
+            games={visibleCatalogShelf}
+            selectedGameId={selectedGameId}
+            onSelectGame={onSelectGame}
+            onPlayGame={launchGame}
+            onSeeAll={onShowLibrary}
+          />
+        </div>
+
+        {showInitialLoading && (
+          <div className="desktop-home-loading">
+            <MotionSpinner className="home-spinner" size={26} label={t("common.loading")} />
+            <p>{t("home.empty.loadingGames")}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
   const visibleFilterGroups = filterGroups.filter((group) => ["digital_store", "genre", "subscriptions"].includes(group.id));
   const activeFilterCount = selectedFilterIds.length;
   const countLabel = showInitialLoading
