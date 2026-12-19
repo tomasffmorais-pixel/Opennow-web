@@ -73,6 +73,7 @@ function writeSettings(settings: Settings): void {
 
 type SignalingListener = (event: MainToRendererSignalingEvent) => void;
 let socket: WebSocket | null = null;
+let heartbeatTimer: number | null = null;
 const signalingListeners = new Set<SignalingListener>();
 
 function emitSignaling(event: MainToRendererSignalingEvent): void {
@@ -88,6 +89,10 @@ function sendSignal(type: string, payload?: unknown): Promise<void> {
 }
 
 async function connectSignaling(payload: SignalingConnectRequest): Promise<void> {
+  if (heartbeatTimer !== null) {
+    window.clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
   socket?.close();
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(`${protocol}//${location.host}/api/signaling`);
@@ -96,6 +101,11 @@ async function connectSignaling(payload: SignalingConnectRequest): Promise<void>
     if (!activeSocket) return reject(new Error("Unable to create signaling connection."));
     activeSocket.onopen = () => {
       activeSocket.send(JSON.stringify({ type: "connect", payload: { ...payload, nativeStreamer: undefined } }));
+      heartbeatTimer = window.setInterval(() => {
+        if (activeSocket.readyState === WebSocket.OPEN) {
+          activeSocket.send(JSON.stringify({ type: "heartbeat" }));
+        }
+      }, 5 * 60 * 1000);
       resolve();
     };
     activeSocket.onerror = () => reject(new Error("Unable to open the signaling bridge."));
@@ -107,7 +117,13 @@ async function connectSignaling(payload: SignalingConnectRequest): Promise<void>
         emitSignaling({ type: "error", message: "Received an invalid signaling message." });
       }
     };
-    activeSocket.onclose = (event) => emitSignaling({ type: "disconnected", reason: event.reason || "bridge closed" });
+    activeSocket.onclose = (event) => {
+      if (socket === activeSocket && heartbeatTimer !== null) {
+        window.clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      emitSignaling({ type: "disconnected", reason: event.reason || "bridge closed" });
+    };
   });
 }
 
@@ -262,7 +278,15 @@ const bridge: OpenNowApi = {
   getNativeCloudGsyncCapabilities: async () => unsupportedNativeCloudGsyncCapabilities("Browser WebRTC mode"),
   showSessionConflictDialog: async () => "resume",
   connectSignaling,
-  disconnectSignaling: async () => { if (socket?.readyState === WebSocket.OPEN) await sendSignal("disconnect"); socket?.close(); socket = null; },
+  disconnectSignaling: async () => {
+    if (socket?.readyState === WebSocket.OPEN) await sendSignal("disconnect");
+    if (heartbeatTimer !== null) {
+      window.clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    socket?.close();
+    socket = null;
+  },
   sendAnswer: (payload: SendAnswerRequest) => sendSignal("answer", payload),
   sendIceCandidate: (payload: IceCandidatePayload) => sendSignal("ice", payload),
   sendNativeInput: () => {},
