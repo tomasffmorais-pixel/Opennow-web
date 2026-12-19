@@ -2163,7 +2163,6 @@ export function App(): JSX.Element {
           if (
             signalingRecoveryRef.current.explicitShutdown
             || launchAbortRef.current
-            || streamStatusRef.current === "idle"
           ) {
             return;
           }
