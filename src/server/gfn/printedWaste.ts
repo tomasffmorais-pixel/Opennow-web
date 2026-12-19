@@ -181,6 +181,17 @@ function normalizeQueue(payload: unknown): PrintedWasteQueueData {
   return result;
 }
 
+/** Only allow a server zone that is currently listed and not decommissioned. */
+export function isSelectablePrintedWasteZone(
+  zoneId: string,
+  queueData: PrintedWasteQueueData,
+  mapping: PrintedWasteServerMapping,
+): boolean {
+  return STANDARD_ZONE_PATTERN.test(zoneId)
+    && Object.prototype.hasOwnProperty.call(queueData, zoneId)
+    && mapping[zoneId]?.nuked !== true;
+}
+
 function normalizeServerMapping(payload: unknown): PrintedWasteServerMapping {
   if (!isRecord(payload)) {
     throw new Error("Invalid server mapping payload.");
