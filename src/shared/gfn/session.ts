@@ -149,6 +149,8 @@ export interface SessionOpportunityInfo {
 
 export interface SessionAdInfo {
   adId: string;
+  /** True when the parser had to synthesize an ID because NVIDIA omitted adId. */
+  idIsSynthetic?: boolean;
   state?: number;
   adState?: number;
   adUrl?: string;
