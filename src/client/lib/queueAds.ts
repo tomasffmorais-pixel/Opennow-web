@@ -8,6 +8,7 @@ import type {
 } from "@shared/gfn";
 import {
   getPreferredSessionAdMediaUrl,
+  getPreferredSessionAdMediaUrl,
   getSessionAdItems,
   isSessionAdsRequired,
 } from "@shared/gfn";
@@ -124,6 +125,19 @@ export function getEffectiveAdState(
       },
     ],
   };
+}
+
+export function getQueueAdsWithoutMedia(adState: SessionAdState | undefined): SessionAdInfo[] {
+  if (!isSessionAdsRequired(adState)) {
+    return [];
+  }
+
+  return getSessionAdItems(adState).filter((ad) =>
+    ad.adId.trim().length > 0
+    && !ad.idIsSynthetic
+    && ad.adId !== "queue-ad-placeholder"
+    && !getPreferredSessionAdMediaUrl(ad),
+  );
 }
 
 export function mergeAdState(
