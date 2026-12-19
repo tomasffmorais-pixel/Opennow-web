@@ -7,6 +7,7 @@ import { fetchLibraryGamesUncached, markGameOwned } from "./gfn/libraryGames";
 import { fetchPublicGamesUncached } from "./gfn/publicGames";
 import { claimSession, createSession, getActiveSessions, pollSession, reportSessionAd, stopSession } from "./gfn/cloudmatch";
 import { fetchSubscription } from "./gfn/subscription";
+import { fetchPrintedWasteQueue, fetchPrintedWasteServerMapping } from "./gfn/printedWaste";
 import { getLoginProviders } from "./webAuth";
 import { getSession } from "./sessionStore";
 
@@ -20,6 +21,18 @@ export function registerApi(app: Express): void {
   app.get("/api/health", (_request, response) => {
     response.json({ ok: true, runtime: "web", streamer: "webrtc" });
   });
+
+  // Public community queue telemetry. These endpoints do not forward NVIDIA
+  // account credentials, cookies, or session identifiers to PrintedWaste.
+  app.get("/api/community/queue", asyncRoute(async (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.json(await fetchPrintedWasteQueue());
+  }));
+
+  app.get("/api/community/queue/mapping", asyncRoute(async (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.json(await fetchPrintedWasteServerMapping());
+  }));
 
   app.get("/api/providers", asyncRoute(async (_request, response) => {
     response.json(await getLoginProviders());
