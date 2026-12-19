@@ -10,6 +10,8 @@ import type {
 } from "@shared/gfn";
 import { GFN_PLAY_ORIGIN, GFN_USER_AGENT } from "./clientHeaders";
 
+const SIGNALING_CONNECT_TIMEOUT_MS = 20_000;
+
 interface SignalingMessage {
   ackid?: number;
   ack?: number;
@@ -146,19 +148,30 @@ export class GfnSignalingClient {
       this.ws = ws;
 
       const isCurrentSocket = (): boolean => this.ws === ws && this.connectionGeneration === generation;
+      let settled = false;
+      const connectTimeout = setTimeout(() => {
+        fail(new Error(\`Signaling connection timed out after \${SIGNALING_CONNECT_TIMEOUT_MS / 1000} seconds.\`));
+      }, SIGNALING_CONNECT_TIMEOUT_MS);
 
-      ws.once("error", (error) => {
-        if (!isCurrentSocket()) {
+      const fail = (error: Error): void => {
+        if (!isCurrentSocket() || settled) {
           return;
         }
-        this.emit({ type: "error", message: `Signaling connect failed: ${String(error)}` });
+        settled = true;
+        clearTimeout(connectTimeout);
+        this.emit({ type: "error", message: \`Signaling connect failed: \${error.message}\` });
         reject(error);
-      });
+        ws.terminate();
+      };
+
+      ws.once("error", fail);
 
       ws.once("open", () => {
-        if (!isCurrentSocket()) {
+        if (!isCurrentSocket() || settled) {
           return;
         }
+        settled = true;
+        clearTimeout(connectTimeout);
         this.sendPeerInfo();
         this.setupHeartbeat();
         this.emit({ type: "connected" });
@@ -174,6 +187,16 @@ export class GfnSignalingClient {
       });
 
       ws.on("close", (_code, reason) => {
+        clearTimeout(connectTimeout);
+        if (!settled) {
+          settled = true;
+          const reasonText = typeof reason === "string" ? reason.toString("utf8") : "";
+          const error = new Error(reasonText
+            ? \`Signaling closed before connection opened: \${reasonText}\`
+            : "Signaling closed before connection opened.");
+          this.emit({ type: "error", message: error.message });
+          reject(error);
+        }
         this.clearHeartbeat();
 
         if (!isCurrentSocket()) {
@@ -185,7 +208,7 @@ export class GfnSignalingClient {
         const reasonText = typeof reason === "string" ? reason : reason.toString("utf8");
         this.emit({ type: "disconnected", reason: reasonText || "socket closed" });
       });
-    });
+    });;
   }
 
   private handleMessage(text: string): void {

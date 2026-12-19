@@ -9,7 +9,7 @@ export type SignalingRecoveryState = {
   generation: number;
 };
 
-export const RECOVERABLE_STREAM_STATUSES: readonly StreamStatus[] = ["streaming"];
+export const RECOVERABLE_STREAM_STATUSES: readonly StreamStatus[] = ["connecting", "streaming"];
 export const SIGNALING_RECOVERY_ATTEMPT_DELAYS_MS = [0, 3000] as const;
 export const SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS = 15000;
 export const SIGNALING_REMOTE_ICE_GRACE_MS = 5000;
@@ -19,9 +19,11 @@ export function isExpectedNativeSessionClose(reason: string): boolean {
   const normalized = reason.trim().toLowerCase();
   return normalized === "bye" ||
     normalized === "peerremoved" ||
-    normalized === "peer removed" ||
-    normalized === "socket closed" ||
-    normalized === "signaling disconnected: socket closed";
+    normalized === "peer removed";
+}
+
+export function shouldTreatSignalingCloseAsCompleted(status: StreamStatus, reason: string): boolean {
+  return status === "streaming" && isExpectedNativeSessionClose(reason);
 }
 
 export function sleep(ms: number): Promise<void> {

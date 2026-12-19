@@ -77,7 +77,12 @@ export function attachSignalingBridge(server: HttpServer): void {
         } else if (message.type === "heartbeat") {
           // Application-level keepalive for Render free web services.
         }
-      })().catch((error) => send({ type: "event", payload: { type: "error", message: error instanceof Error ? error.message : String(error) } }));
+      })().catch((error) => {
+        send({ type: "event", payload: { type: "error", message: error instanceof Error ? error.message : String(error) } });
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.close(1011, "Signaling bridge operation failed");
+        }
+      });
     });
 
     socket.on("close", () => {

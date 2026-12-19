@@ -45,6 +45,7 @@ import {
   SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS,
   SIGNALING_REMOTE_ICE_GRACE_MS,
   isExpectedNativeSessionClose,
+  shouldTreatSignalingCloseAsCompleted,
   readStreamClipboardText,
   sendStreamClipboardPaste,
   sleep,
@@ -640,6 +641,8 @@ export function App(): JSX.Element {
     signalingRecoveryRef.current.inFlight = null;
     signalingRecoveryRef.current.appId = null;
     setSession(null);
+    sessionRef.current = null;
+    streamStatusRef.current = "idle";
     setStreamStatus("idle");
     setQueuePosition(undefined);
     setSessionStartedAtMs(null);
@@ -1770,6 +1773,7 @@ export function App(): JSX.Element {
     }
     setQueuePosition(undefined);
     setLaunchError(null);
+    streamStatusRef.current = "connecting";
     setStreamStatus("connecting");
     await window.openNow.connectSignaling(buildSignalingConnectRequest(claimed));
   }, [buildSignalingConnectRequest, disconnectSignalingControlled, isRecoveryGenerationCurrent]);
@@ -1874,6 +1878,7 @@ export function App(): JSX.Element {
     const attemptPromise = (async (): Promise<boolean> => {
       clientRef.current?.dispose();
       clientRef.current = null;
+      streamStatusRef.current = "connecting";
       setStreamStatus("connecting");
       await disconnectSignalingControlled();
 
@@ -2165,6 +2170,7 @@ export function App(): JSX.Element {
         },
       );
       setLaunchError(null);
+      streamStatusRef.current = "streaming";
       setStreamStatus("streaming");
       markDiscordStreamStarted();
       scheduleStableRecoveryReset(activeSession.sessionId);
@@ -2234,6 +2240,7 @@ export function App(): JSX.Element {
               nativeTransitionDiagnostics: settings.nativeTransitionDiagnostics,
             });
             setLaunchError(null);
+            streamStatusRef.current = "streaming";
             setStreamStatus("streaming");
             markDiscordStreamStarted();
             scheduleStableRecoveryReset(activeSession.sessionId);
@@ -2353,15 +2360,17 @@ export function App(): JSX.Element {
             console.log("[Recovery] Ignoring signaling disconnect during app shutdown");
             return;
           }
-          if (streamStatusRef.current !== "idle" && isExpectedNativeSessionClose(event.reason)) {
-            handleExpectedNativeSessionClose(event.reason);
+          // Intentional teardown during resume/recovery must never be treated as a failed stream.
+          if (pendingControlledDisconnectsRef.current > 0) {
+            pendingControlledDisconnectsRef.current -= 1;
+            console.log("[Recovery] Ignoring controlled signaling disconnect");
             return;
           }
-          if (
-            nativeStreamingRef.current
-            && streamStatusRef.current === "streaming"
-            && isExpectedNativeSessionClose(event.reason)
-          ) {
+          if (signalingRecoveryRef.current.explicitShutdown || launchAbortRef.current) {
+            console.log("[Recovery] Ignoring signaling disconnect after explicit shutdown");
+            return;
+          }
+          if (shouldTreatSignalingCloseAsCompleted(streamStatusRef.current, event.reason)) {
             handleExpectedNativeSessionClose(event.reason);
             return;
           }
@@ -2375,10 +2384,26 @@ export function App(): JSX.Element {
             console.log(`[Recovery] Ignoring signaling disconnect while ICE state is ${iceState}`);
             return;
           }
-          // Official-style behavior: if the attach never reached a confirmed remote ICE
-          // handshake, do not auto-recover. Fail this attempt and require explicit resume.
           if (!hasConfirmedRemoteIceRef.current) {
-            console.warn("[Recovery] Skipping auto-recovery: disconnected before remote ICE handshake");
+            if (!RECOVERABLE_STREAM_STATUSES.includes(streamStatusRef.current)) {
+              console.log("[Recovery] Ignoring pre-ICE disconnect outside a recoverable stream stage");
+              return;
+            }
+            console.warn("[Recovery] Signaling disconnected before the first remote ICE candidate; attempting session recovery");
+            const recovered = await attemptSessionRecovery(event.reason || "Signaling disconnected before remote ICE handshake").catch((error) => {
+              console.error("[Recovery] Pre-ICE signaling recovery failed:", error);
+              return false;
+            });
+            if (recovered) {
+              return;
+            }
+            if (
+              signalingRecoveryRef.current.explicitShutdown
+              || launchAbortRef.current
+              || !RECOVERABLE_STREAM_STATUSES.includes(streamStatusRef.current)
+            ) {
+              return;
+            }
             clientRef.current?.dispose();
             clientRef.current = null;
             setLaunchError({
@@ -2397,11 +2422,6 @@ export function App(): JSX.Element {
           }
           remoteIceSeenForSessionRef.current = null;
           awaitingRecoveryRemoteIceRef.current = false;
-          if (pendingControlledDisconnectsRef.current > 0) {
-            pendingControlledDisconnectsRef.current -= 1;
-            console.log("[Recovery] Ignoring controlled signaling disconnect");
-            return;
-          }
           console.warn("Signaling disconnected:", event.reason);
           const recovered = await attemptSessionRecovery(event.reason).catch((error) => {
             console.error("[Recovery] Signaling recovery failed:", error);
@@ -2410,6 +2430,7 @@ export function App(): JSX.Element {
           if (!recovered) {
             if (
               signalingRecoveryRef.current.explicitShutdown
+              || launchAbortRef.current
               || !RECOVERABLE_STREAM_STATUSES.includes(streamStatusRef.current)
             ) {
               console.log("[Recovery] Ignoring disconnect after explicit shutdown or non-recoverable status");
@@ -2499,6 +2520,7 @@ export function App(): JSX.Element {
     let loadingStep: StreamLoadingStatus = "queue";
     const updateLoadingStep = (next: StreamLoadingStatus): void => {
       loadingStep = next;
+      streamStatusRef.current = next;
       setStreamStatus(next);
     };
 
@@ -2623,6 +2645,7 @@ export function App(): JSX.Element {
       });
 
       setSession(newSession);
+      sessionRef.current = newSession;
       setQueuePosition(newSession.queuePosition);
 
       // Poll for readiness.
@@ -2703,6 +2726,7 @@ export function App(): JSX.Element {
         latestSession = mergedSession;
 
         setSession(mergedSession);
+        sessionRef.current = mergedSession;
         setQueuePosition(mergedSession.queuePosition);
 
         // Check if queue just cleared so the loading UI can transition to setup mode.
@@ -3145,6 +3169,7 @@ export function App(): JSX.Element {
     let loadingStep: StreamLoadingStatus = "setup";
     const updateLoadingStep = (next: StreamLoadingStatus): void => {
       loadingStep = next;
+      streamStatusRef.current = next;
       setStreamStatus(next);
     };
 
