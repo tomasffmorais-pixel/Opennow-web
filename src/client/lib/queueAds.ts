@@ -7,6 +7,7 @@ import type {
   SubscriptionInfo,
 } from "@shared/gfn";
 import {
+  getPreferredSessionAdMediaUrl,
   getSessionAdItems,
   isSessionAdsRequired,
 } from "@shared/gfn";
@@ -37,6 +38,32 @@ export function shouldUseQueueAdPolling(session: SessionInfo, subscription: Subs
     isSessionInQueue(session) &&
     isSessionAdsRequired(session.adState)
   );
+}
+
+/**
+ * A real NVIDIA ad ID without a playable media URL cannot produce a video
+ * event. The official browser client reports FAILED_TO_REQUEST_ADS in this
+ * case; do not report synthetic placeholder IDs or bypass a playable ad.
+ */
+export function shouldReportQueueAdMediaUnavailable(
+  session: SessionInfo | null,
+  adId: string,
+  cachedMediaUrl?: string,
+): boolean {
+  if (
+    !session
+    || !session.adState
+    || !adId
+    || adId === "queue-ad-placeholder"
+    || cachedMediaUrl
+    || !isSessionInQueue(session)
+    || !isSessionAdsRequired(session.adState)
+  ) {
+    return false;
+  }
+
+  const ad = getSessionAdItems(session.adState).find((candidate) => candidate.adId === adId);
+  return Boolean(ad && !ad.idIsSynthetic && !getPreferredSessionAdMediaUrl(ad));
 }
 
 export function getEffectiveAdState(
@@ -85,6 +112,7 @@ export function getEffectiveAdState(
     sessionAds: [
       {
         adId: "queue-ad-placeholder",
+        idIsSynthetic: true,
         title: t("streamLoading.ads.advertisementInProgress"),
         description: t("streamLoading.ads.mediaWillAppear"),
       },
@@ -164,7 +192,7 @@ export function getActiveQueueAd(
   adState: SessionAdState | undefined,
   activeAdId: string | null,
 ): SessionAdInfo | undefined {
-  const ads = getSessionAdItems(adState);
+  const ads = getSessionAdItems(adState).filter((ad) => !ad.idIsSynthetic);
   if (!ads.length) {
     return undefined;
   }
@@ -183,7 +211,7 @@ export function getNextQueueAd(
   adState: SessionAdState | undefined,
   activeAdId: string,
 ): SessionAdInfo | undefined {
-  const ads = getSessionAdItems(adState);
+  const ads = getSessionAdItems(adState).filter((ad) => !ad.idIsSynthetic);
   if (!ads.length) {
     return undefined;
   }

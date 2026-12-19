@@ -48,7 +48,7 @@ export interface CloudMatchRequest {
     partnerCustomData: string;
     accountLinked: boolean;
     enablePersistingInGameSettings: boolean;
-    userAge: number;
+    userAge?: number;
     requestedStreamingFeatures: {
       reflex: boolean;
       bitDepth: number;
@@ -140,6 +140,7 @@ export interface CloudMatchResponse {
       port: number;
       usage: number;
       protocol?: number;
+      appLevelProtocol?: number;
       resourcePath?: string;
     }>;
     sessionControlInfo?: {

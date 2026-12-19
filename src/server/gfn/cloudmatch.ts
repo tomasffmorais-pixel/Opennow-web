@@ -222,6 +222,9 @@ export async function reportSessionAd(input: SessionAdReportRequest): Promise<Se
     ...(typeof input.pausedTimeInMs === "number"
       ? { pausedTimeInMs: Math.max(0, Math.round(input.pausedTimeInMs)) }
       : {}),
+    ...(typeof input.adDurationInMs === "number"
+      ? { adDurationInMs: Math.max(0, Math.round(input.adDurationInMs)) }
+      : {}),
     ...(input.cancelReason ? { cancelReason: input.cancelReason } : {}),
   };
   const requestBody = {

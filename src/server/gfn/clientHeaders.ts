@@ -7,6 +7,10 @@ const GFN_MACOS_USER_AGENT =
 
 export const GFN_USER_AGENT = process.platform === "darwin" ? GFN_MACOS_USER_AGENT : GFN_WINDOWS_USER_AGENT;
 export const GFN_CLIENT_VERSION = "2.0.80.173";
+/** Browser identity used by play.geforcenow.com for WebRTC CloudMatch seats. */
+export const GFN_BROWSER_CLIENT_VERSION = "2.0.89.154";
+export const GFN_BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 export const LCARS_CLIENT_ID = "ec7e38d4-03af-4b58-b131-cfb0495903ab";
 
 import { GFN_PLAY_ORIGIN as SHARED_GFN_PLAY_ORIGIN, GFN_PLAY_REFERER as SHARED_GFN_PLAY_REFERER } from "@shared/gfn/endpoints";
@@ -135,18 +139,22 @@ function resolveCloudMatchIdentity(options: GfnCloudMatchHeadersOptions): { clie
 
 export function buildGfnCloudMatchHeaders(options: GfnCloudMatchHeadersOptions): Record<string, string> {
   const { clientId, deviceId } = resolveCloudMatchIdentity(options);
+
+  // NVIDIA selects the allocated streamer from these headers. The Web client
+  // must identify as BROWSER/WEBRTC; NATIVE/NVIDIA-CLASSIC allocates an RTSPS
+  // seat whose streamer never joins the browser WebRTC signaling room.
   const headers: Record<string, string> = {
-    "User-Agent": GFN_USER_AGENT,
+    "User-Agent": GFN_BROWSER_USER_AGENT,
     Authorization: gfnJwtAuthorization(options.token),
     "Content-Type": "application/json",
     "nv-browser-type": "CHROME",
     "nv-client-id": clientId,
-    "nv-client-streamer": "NVIDIA-CLASSIC",
-    "nv-client-type": "NATIVE",
-    "nv-client-version": GFN_CLIENT_VERSION,
+    "nv-client-streamer": "WEBRTC",
+    "nv-client-type": "BROWSER",
+    "nv-client-version": GFN_BROWSER_CLIENT_VERSION,
     "nv-device-make": "UNKNOWN",
     "nv-device-model": "UNKNOWN",
-    "nv-device-os": platformToGfnDeviceOs(),
+    "nv-device-os": "WINDOWS",
     "nv-device-type": "DESKTOP",
     "x-device-id": deviceId,
   };
@@ -160,20 +168,5 @@ export function buildGfnCloudMatchHeaders(options: GfnCloudMatchHeadersOptions):
 }
 
 export function buildGfnCloudMatchClaimHeaders(options: GfnCloudMatchHeadersOptions): Record<string, string> {
-  const { clientId, deviceId } = resolveCloudMatchIdentity(options);
-
-  return {
-    "User-Agent": GFN_USER_AGENT,
-    Authorization: gfnJwtAuthorization(options.token),
-    "Content-Type": "application/json",
-    Origin: GFN_PLAY_ORIGIN,
-    Referer: GFN_PLAY_REFERER,
-    "nv-client-id": clientId,
-    "nv-client-streamer": "NVIDIA-CLASSIC",
-    "nv-client-type": "NATIVE",
-    "nv-client-version": GFN_CLIENT_VERSION,
-    "nv-device-os": platformToGfnDeviceOs(),
-    "nv-device-type": "DESKTOP",
-    "x-device-id": deviceId,
-  };
+  return buildGfnCloudMatchHeaders({ ...options, includeOrigin: true });
 }

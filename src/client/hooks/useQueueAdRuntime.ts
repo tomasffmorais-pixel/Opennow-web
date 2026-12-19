@@ -26,6 +26,8 @@ import {
   getNextAdReportAction,
   getNextQueueAd,
   mergePolledSessionState,
+  shouldReportQueueAdMediaUnavailable,
+  shouldUseQueueAdPolling,
 } from "../lib/queueAds";
 
 type TranslateFunction = typeof import("../i18n").t;
@@ -34,8 +36,9 @@ const SESSION_AD_PROGRESS_CHECK_INTERVAL_MS = 1000;
 const SESSION_AD_START_TIMEOUT_MS = 30000;
 const SESSION_AD_FORCE_PLAY_TIMEOUT_MS = 10000;
 const SESSION_AD_STUCK_TIMEOUT_MS = 30000;
+const QUEUE_AD_MISSING_MEDIA_GRACE_MS = 5000;
 
-type QueueAdCancelReason = "error" | "other";
+type QueueAdCancelReason = "error" | "other" | "FAILED_TO_REQUEST_ADS";
 type QueueAdErrorInfo = "Ad play timeout" | "Ad video is stuck" | "Error loading url";
 
 type QueueAdMetrics = {
@@ -56,6 +59,7 @@ type QueueAdReportOptions = {
 type QueueAdReportPayload = {
   watchedTimeInMs: number | undefined;
   pausedTimeInMs: number;
+  adDurationInMs: number | undefined;
   cancelReason: QueueAdCancelReason | undefined;
   errorInfo: QueueAdErrorInfo | undefined;
 };
@@ -105,6 +109,8 @@ export function useQueueAdRuntime({
   const reportQueueAdActionRef = useRef<
     (adId: string, action: SessionAdAction, options?: QueueAdReportOptions) => void
   >(() => {});
+  const missingAdMediaTimerRef = useRef<number | null>(null);
+  const missingAdMediaTimerKeyRef = useRef<string | null>(null);
 
   const clearQueueAdStartWatchdogs = useCallback((): void => {
     if (adForcePlayTimeoutRef.current) {
@@ -184,6 +190,10 @@ export function useQueueAdRuntime({
     return {
       watchedTimeInMs,
       pausedTimeInMs,
+      adDurationInMs:
+        action === "cancel" && options?.cancelReason === "FAILED_TO_REQUEST_ADS"
+          ? 0
+          : undefined,
       cancelReason: action === "cancel" ? options?.cancelReason : undefined,
       errorInfo: action === "cancel" ? options?.errorInfo : undefined,
     };
@@ -342,6 +352,11 @@ export function useQueueAdRuntime({
         } catch (error) {
           console.warn(`[QueueAds] Failed to report ${action} for ${adId}:`, error);
 
+          if (action === "cancel" && options?.cancelReason === "FAILED_TO_REQUEST_ADS") {
+            // The next CloudMatch poll can retry the failed ad-request report.
+            delete adReportStateRef.current[adId];
+          }
+
           if (action === "finish") {
             console.log(`[QueueAds] finish rejected — clearing local ad list for adId=${adId}`);
             delete adReportStateRef.current[adId];
@@ -459,12 +474,96 @@ export function useQueueAdRuntime({
     reportQueueAdActionRef.current = reportQueueAdAction;
   }, [reportQueueAdAction]);
 
+
+
   const effectiveAdState = getEffectiveAdState(t, session, subscriptionInfo, authSession);
   const activeQueueAd = useMemo(
     () => getActiveQueueAd(effectiveAdState, activeQueueAdId),
     [activeQueueAdId, effectiveAdState],
   );
   const activeQueueAdMediaUrl = getPreferredSessionAdMediaUrl(activeQueueAd) ?? (activeQueueAd ? adMediaUrlCacheRef.current[activeQueueAd.adId] : undefined);
+
+  // Keep the five-second grace timer stable across frequent CloudMatch polls.
+  // Recreate it only when the ad/session changes or the media becomes playable.
+  useEffect(() => {
+    const currentSession = sessionRef.current;
+    const adId = activeQueueAd?.adId;
+    const candidateIsUnavailable = Boolean(
+      currentSession
+      && adId
+      && !adReportStateRef.current[adId]
+      && shouldUseQueueAdPolling(currentSession, subscriptionInfo, authSession)
+      && shouldReportQueueAdMediaUnavailable(
+        currentSession,
+        adId,
+        activeQueueAdMediaUrl ?? adMediaUrlCacheRef.current[adId],
+      )
+    );
+
+    if (!currentSession || !adId || !candidateIsUnavailable) {
+      if (missingAdMediaTimerRef.current !== null) {
+        window.clearTimeout(missingAdMediaTimerRef.current);
+      }
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+      return;
+    }
+
+    const timerKey = `${currentSession.sessionId}:${adId}`;
+    if (missingAdMediaTimerKeyRef.current === timerKey && missingAdMediaTimerRef.current !== null) {
+      return;
+    }
+
+    if (missingAdMediaTimerRef.current !== null) {
+      window.clearTimeout(missingAdMediaTimerRef.current);
+    }
+    missingAdMediaTimerKeyRef.current = timerKey;
+    missingAdMediaTimerRef.current = window.setTimeout(() => {
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+
+      const latestSession = sessionRef.current;
+      if (
+        !latestSession
+        || latestSession.sessionId !== currentSession.sessionId
+        || adReportStateRef.current[adId]
+        || !shouldUseQueueAdPolling(latestSession, subscriptionInfo, authSession)
+        || !shouldReportQueueAdMediaUnavailable(
+          latestSession,
+          adId,
+          adMediaUrlCacheRef.current[adId],
+        )
+      ) {
+        return;
+      }
+
+      console.warn(
+        `[QueueAds] No playable media URL was returned for required ad ${adId}; reporting FAILED_TO_REQUEST_ADS.`,
+      );
+      adReportStateRef.current[adId] = "cancel";
+      clearQueueAdWatchdogs();
+      reportQueueAdActionRef.current(adId, "cancel", {
+        cancelReason: "FAILED_TO_REQUEST_ADS",
+      });
+    }, QUEUE_AD_MISSING_MEDIA_GRACE_MS);
+  }, [
+    activeQueueAd?.adId,
+    activeQueueAdMediaUrl,
+    authSession,
+    clearQueueAdWatchdogs,
+    session?.adState,
+    session?.sessionId,
+    sessionRef,
+    subscriptionInfo,
+  ]);
+
+  useEffect(() => () => {
+    if (missingAdMediaTimerRef.current !== null) {
+      window.clearTimeout(missingAdMediaTimerRef.current);
+      missingAdMediaTimerRef.current = null;
+      missingAdMediaTimerKeyRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     const nextActiveAd = getActiveQueueAd(effectiveAdState, activeQueueAdIdRef.current);

@@ -104,6 +104,8 @@ export interface SessionAdReportRequest {
   clientTimestamp?: number;
   watchedTimeInMs?: number;
   pausedTimeInMs?: number;
+  /** Required by NVIDIA when cancelling an ad that could not be requested or displayed. */
+  adDurationInMs?: number;
   cancelReason?: string;
   errorInfo?: string;
 }
@@ -147,6 +149,8 @@ export interface SessionOpportunityInfo {
 
 export interface SessionAdInfo {
   adId: string;
+  /** True when the parser had to synthesize an ID because NVIDIA omitted adId. */
+  idIsSynthetic?: boolean;
   state?: number;
   adState?: number;
   adUrl?: string;
