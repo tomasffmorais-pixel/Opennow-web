@@ -43,8 +43,12 @@ describe("encrypted cookie sessions", () => {
 
   it("rejects a modified cookie instead of accepting forged profile state", () => {
     const encrypted = cookieSessionInternals.encrypt(snapshot("alice"));
-    const replacement = encrypted.endsWith("A") ? "B" : "A";
-    const tampered = `${encrypted.slice(0, -1)}${replacement}`;
+    // The first 30 decoded bytes are the version, nonce and GCM tag.
+    // Mutate the first ciphertext character, not the final base64url character:
+    // trailing base64url bits can be unused and decode to the same byte sequence.
+    const tamperIndex = 40;
+    const replacement = encrypted[tamperIndex] === "A" ? "B" : "A";
+    const tampered = `${encrypted.slice(0, tamperIndex)}${replacement}${encrypted.slice(tamperIndex + 1)}`;
     expect(cookieSessionInternals.decrypt(tampered)).toBeNull();
   });
 
