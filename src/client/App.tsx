@@ -2481,7 +2481,7 @@ export function App(): JSX.Element {
   }, [attemptSessionRecovery, diagnosticsStore, handleExpectedNativeSessionClose, markDiscordStreamStarted, nativeInputBridgeReady, refreshNavbarActiveSession, resetLaunchRuntime, scheduleStableRecoveryReset, settings, streamMicLevel, streamVolume, t]);
 
   // Play game handler
-  const handlePlayGame = useCallback(async (game: GameInfo, options?: { bypassGuards?: boolean; streamingBaseUrl?: string; variantId?: string }) => {
+  const handlePlayGame = useCallback(async (game: GameInfo, options?: { bypassGuards?: boolean; streamingBaseUrl?: string; serverZoneId?: string; variantId?: string }) => {
     if (!selectedProvider) return;
 
     console.log("handlePlayGame entry", {
@@ -2584,11 +2584,14 @@ export function App(): JSX.Element {
         launchSubscription,
         token || undefined,
       );
+      // Install-to-play storage can require a specific region; keep that routing intact.
+      const selectedServerZoneId = i2pStorageRegionBaseUrl ? undefined : options?.serverZoneId;
+      const launchZone = selectedServerZoneId ?? "prod";
       const launchStreamingBaseUrl = i2pStorageRegionBaseUrl ?? options?.streamingBaseUrl ?? effectiveStreamingBaseUrl;
-      let existingSessionStrategy: ExistingSessionStrategy | undefined;
+      let existingSessionStrategy: ExistingSessionStrategy | undefined = selectedServerZoneId ? "force-new" : undefined;
 
-      // Check for active sessions first
-      if (token) {
+      // A manually selected zone must create a new session there, not auto-resume a session on another zone.
+      if (token && !selectedServerZoneId) {
         try {
           const activeSessions = await window.openNow.getActiveSessions(token, launchStreamingBaseUrl);
           if (activeSessions.length > 0) {
@@ -2640,7 +2643,7 @@ export function App(): JSX.Element {
         supportsInGameSettingsPersistence: launchVariant?.supportsInGameSettingsPersistence === true,
         existingSessionStrategy,
         proxyUrl: sessionProxyUrl,
-        zone: "prod",
+        zone: launchZone,
         settings: streamSettings,
       });
 
@@ -2974,12 +2977,12 @@ export function App(): JSX.Element {
     void handlePlayGame(game);
   }, [subscriptionInfo, authSession, selectedProvider, settings.hideServerSelector, streamStatus, handlePlayGame, effectiveStreamingBaseUrl]);
 
-  const handleQueueModalConfirm = useCallback((zoneUrl: string | null) => {
+  const handleQueueModalConfirm = useCallback((serverZoneId: string | null) => {
     const game = queueModalGame;
     setQueueModalGame(null);
     setQueueModalData(null);
     if (game) {
-      void handlePlayGame(game, { streamingBaseUrl: zoneUrl ?? undefined });
+      void handlePlayGame(game, { serverZoneId: serverZoneId ?? undefined });
     }
   }, [queueModalGame, handlePlayGame]);
 
