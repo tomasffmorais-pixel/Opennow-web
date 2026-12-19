@@ -262,6 +262,17 @@ export function StreamLoading({
           </div>
         )}
 
+        {!hasError && isSessionAdsRequired(adState) && (!activeAd || !cachedAdMediaUrl) && (
+          <div className={`sload-ad sload-ad--pending${isSessionQueuePaused(adState) ? " sload-ad--paused" : ""}`}>
+            <div className="sload-ad-copy">
+              <span className="sload-ad-chip">{t("streamLoading.labels.adQueue")}</span>
+              <p className="sload-ad-message" role="status" aria-live="polite">
+                {adSummary ?? t("streamLoading.ads.playbackRequired")}
+              </p>
+            </div>
+          </div>
+        )}
+
         {status === "queue" && estimatedWait && !hasError && (
           <p className="sload-queue"><span className="sload-wait">~{estimatedWait}</span></p>
         )}
