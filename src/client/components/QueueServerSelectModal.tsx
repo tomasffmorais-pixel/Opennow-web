@@ -28,13 +28,21 @@ const REFRESH_INTERVAL_MS = 2 * 60 * 1000;
 const STALE_AFTER_SECONDS = 15 * 60;
 const REGION_LABELS: Record<string, { label: string; flag: string }> = {
   EU: { label: "Europa", flag: "🇪🇺" },
+  Europe: { label: "Europa", flag: "🇪🇺" },
   US: { label: "América do Norte", flag: "🇺🇸" },
+  "North America": { label: "América do Norte", flag: "🇺🇸" },
   CA: { label: "Canadá", flag: "🇨🇦" },
+  Canada: { label: "Canadá", flag: "🇨🇦" },
   IN: { label: "Índia", flag: "🇮🇳" },
+  India: { label: "Índia", flag: "🇮🇳" },
   JP: { label: "Japão", flag: "🇯🇵" },
+  Japan: { label: "Japão", flag: "🇯🇵" },
   KR: { label: "Coreia do Sul", flag: "🇰🇷" },
-  THAI: { label: "Tailândia", flag: "🇹🇭" },
+  "South Korea": { label: "Coreia do Sul", flag: "🇰🇷" },
+  THAI: { label: "Sudeste Asiático", flag: "🌏" },
+  "Southeast Asia": { label: "Sudeste Asiático", flag: "🌏" },
   MY: { label: "Malásia", flag: "🇲🇾" },
+  Malaysia: { label: "Malásia", flag: "🇲🇾" },
 };
 const REGION_ORDER = ["EU", "US", "CA", "IN", "JP", "KR", "THAI", "MY"];
 
@@ -307,13 +315,13 @@ const regionTitleStyle: React.CSSProperties = { display: "flex", alignItems: "ce
 const regionCountStyle: React.CSSProperties = { marginLeft: "auto", color: "var(--ink-muted)", fontSize: 11, fontWeight: 500 };
 const tableStyle: React.CSSProperties = { overflow: "hidden", border: "1px solid var(--panel-border)", borderRadius: 10 };
 const tableHeaderStyle: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "minmax(78px, 1.4fr) minmax(34px, .5fr) minmax(70px, .9fr) minmax(70px, .9fr)",
-  gap: 6, padding: "9px 8px", background: "rgba(127,127,127,.08)", color: "var(--ink-muted)",
+  display: "grid", gridTemplateColumns: "minmax(65px, 1.3fr) minmax(32px, .4fr) minmax(62px, .8fr) minmax(60px, .9fr)",
+  gap: 4, padding: "9px 7px", background: "rgba(127,127,127,.08)", color: "var(--ink-muted)",
   fontSize: 9, fontWeight: 700, textTransform: "uppercase",
 };
 const rowStyle: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "minmax(78px, 1.4fr) minmax(34px, .5fr) minmax(70px, .9fr) minmax(70px, .9fr)",
-  gap: 6, alignItems: "center", padding: "10px 8px", borderTop: "1px solid var(--panel-border)", fontSize: 11,
+  display: "grid", gridTemplateColumns: "minmax(65px, 1.3fr) minmax(32px, .4fr) minmax(62px, .8fr) minmax(60px, .9fr)",
+  gap: 4, alignItems: "center", padding: "10px 7px", borderTop: "1px solid var(--panel-border)", fontSize: 11,
 };
 const serverCellStyle: React.CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0, overflowWrap: "anywhere" };
 const queueCellStyle: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
