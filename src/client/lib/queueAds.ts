@@ -8,7 +8,6 @@ import type {
 } from "@shared/gfn";
 import {
   getPreferredSessionAdMediaUrl,
-  getPreferredSessionAdMediaUrl,
   getSessionAdItems,
   isSessionAdsRequired,
 } from "@shared/gfn";
