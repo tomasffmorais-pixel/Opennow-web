@@ -63,6 +63,92 @@ describe("CloudMatch WebRTC allocation", () => {
     });
   });
 
+  it("uses only the WebRTC usage-14 connection when classic and WebRTC entries coexist", () => {
+    const payload = response(2, [
+      {
+        usage: 14,
+        protocol: 1,
+        appLevelProtocol: 6,
+        ip: "classic.example.test",
+        port: 322,
+        resourcePath: "rtsps://classic.example.test:322",
+      },
+      {
+        usage: 14,
+        protocol: 1,
+        appLevelProtocol: 5,
+        ip: "browser.example.test",
+        port: 443,
+        resourcePath: " /nvst/ ",
+      },
+      {
+        usage: 2,
+        protocol: 1,
+        appLevelProtocol: 5,
+        ip: "media.example.test",
+        port: 443,
+        resourcePath: "wss://wrong.example.test/nvst/",
+      },
+    ]);
+
+    expect(resolveSignaling(payload)).toMatchObject({
+      serverIp: "browser.example.test",
+      signalingServer: "browser.example.test:443",
+      signalingUrl: "wss://browser.example.test:443/nvst/",
+    });
+  });
+
+  it("trims resourcePath before recognizing a WSS WebRTC connection", () => {
+    const payload = response(2, [
+      {
+        usage: 14,
+        protocol: 1,
+        ip: "browser.example.test",
+        port: 443,
+        resourcePath: "  wss://browser.example.test/nvst/  ",
+      },
+    ]);
+
+    expect(getWebRtcAllocationError(payload)).toBeNull();
+    expect(resolveSignaling(payload).signalingUrl).toBe("wss://browser.example.test/nvst/");
+  });
+
+  it("does not use a queued placeholder hostname as a signaling host", () => {
+    const payload = response(1, [
+      {
+        usage: 14,
+        protocol: 1,
+        appLevelProtocol: 5,
+        ip: ".cloudmatchbeta.nvidiagrid.net",
+        port: 443,
+        resourcePath: "/nvst/",
+      },
+    ]);
+    payload.session.sessionControlInfo = { ip: "control.example.test" };
+
+    expect(resolveSignaling(payload)).toMatchObject({
+      serverIp: "control.example.test",
+      signalingServer: "",
+      signalingUrl: "",
+    });
+  });
+
+  it("rejects a ready session that has no usage-14 WebRTC endpoint", () => {
+    const payload = response(2, [
+      {
+        usage: 2,
+        protocol: 1,
+        appLevelProtocol: 5,
+        ip: "media.example.test",
+        port: 443,
+        resourcePath: "wss://media.example.test/nvst/",
+      },
+    ]);
+
+    expect(getWebRtcAllocationError(payload)).toContain("usage 14");
+    expect(() => resolveSignaling(payload)).toThrow(/no WebRTC signaling endpoint/i);
+  });
+
   it("does not reject an incomplete queue/setup response", () => {
     const payload = response(1, [
       {
