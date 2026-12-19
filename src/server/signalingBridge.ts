@@ -5,6 +5,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import type { IceCandidatePayload, KeyframeRequest, SendAnswerRequest, SignalingConnectRequest } from "@shared/gfn";
 import { GfnSignalingClient } from "./gfn/signaling";
 import { getExistingSession } from "./sessionStore";
+import { hasAccessCookie } from "./accessGate";
 
 type ClientMessage =
   | { type: "connect"; payload: SignalingConnectRequest }
@@ -27,6 +28,11 @@ export function attachSignalingBridge(server: HttpServer): void {
   server.on("upgrade", (request, socket: Duplex, head) => {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
     if (url.pathname !== "/api/signaling" || !originAllowed(request)) {
+      socket.destroy();
+      return;
+    }
+    if (!hasAccessCookie(request)) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       socket.destroy();
       return;
     }
