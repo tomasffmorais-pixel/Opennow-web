@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { SessionAdInfo, SessionInfo } from "@shared/gfn";
-import { shouldReportQueueAdMediaUnavailable } from "./queueAds";
+import {
+  getActiveQueueAd,
+  getNextQueueAd,
+  shouldReportQueueAdMediaUnavailable,
+} from "./queueAds";
 
 function queuedSession(ad?: SessionAdInfo): SessionInfo {
   return {
@@ -60,5 +64,25 @@ describe("queue ad media fallback", () => {
     ready.status = 2;
     ready.queuePosition = undefined;
     expect(shouldReportQueueAdMediaUnavailable(ready, ad.adId)).toBe(false);
+  });
+});
+
+describe("queue ad playback IDs", () => {
+  it("never selects parser-generated ad IDs for playback or reporting", () => {
+    const syntheticAd = {
+      adId: "ad-1",
+      idIsSynthetic: true,
+      adUrl: "https://ads.example.test/ad.mp4",
+    };
+    const state = {
+      isAdsRequired: true,
+      sessionAdsRequired: true,
+      sessionAds: [syntheticAd],
+      ads: [syntheticAd],
+    };
+
+    expect(getActiveQueueAd(state, null)).toBeUndefined();
+    expect(getNextQueueAd(state, "ad-1")).toBeUndefined();
+    expect(shouldReportQueueAdMediaUnavailable(queuedSession(syntheticAd), "ad-1")).toBe(false);
   });
 });
