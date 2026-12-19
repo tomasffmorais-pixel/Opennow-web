@@ -3856,6 +3856,10 @@ export function App(): JSX.Element {
               <Suspense fallback={null}>
 <HomePage
                 games={filteredGames}
+                homeGames={libraryGames}
+                favoriteGameIds={settings.favoriteGameIds}
+                playtimeData={playtime}
+                onShowLibrary={() => handleNavigate("library")}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPlayGame={handleInitiatePlay}
