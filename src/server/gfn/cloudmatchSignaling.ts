@@ -8,7 +8,12 @@ import { isZoneHostname } from "./cloudmatchTransport";
 const READY_SESSION_STATUSES = new Set([2, 3]);
 
 function collectRtspsEndpoints(
-  connections: Array<{ usage?: number; port?: number; resourcePath?: string | null }>,
+  connections: Array<{
+    usage?: number;
+    port?: number;
+    appLevelProtocol?: number;
+    resourcePath?: string | null;
+  }>,
   fallbackHost?: string | null,
 ): string[] {
   const endpoints: string[] = [];
@@ -16,6 +21,21 @@ function collectRtspsEndpoints(
   for (const connection of connections) {
     if (connection.usage !== 14) continue;
     const resourcePath = typeof connection.resourcePath === "string" ? connection.resourcePath.trim() : "";
+
+    // Usage 14 can now describe a WebRTC signaling endpoint (ALP 5) as well
+    // as a classic RTSPS transport (ALP 6). Do not surface browser NVST URLs
+    // as classic RTSPS media endpoints.
+    if (connection.appLevelProtocol === 5 || /^wss:\/\//i.test(resourcePath)) {
+      continue;
+    }
+    if (
+      connection.appLevelProtocol !== undefined
+      && connection.appLevelProtocol !== 6
+      && !/^rtsps?:\/\//i.test(resourcePath)
+    ) {
+      continue;
+    }
+
     const endpoint = /^rtsps?:\/\//i.test(resourcePath)
       ? resourcePath
       : fallbackHost && connection.port
