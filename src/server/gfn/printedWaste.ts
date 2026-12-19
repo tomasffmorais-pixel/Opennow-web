@@ -115,7 +115,7 @@ async function cachedFetch<T>(
   cache.inFlight = request;
   try {
     return await request;
-  } catch (error) {
+  } catch {
     // Serve the last known good snapshot during a temporary upstream outage.
     if (cache.value !== undefined) return cache.value;
     throw new Error("Live queue data is temporarily unavailable.");
