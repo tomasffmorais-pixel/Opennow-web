@@ -113,6 +113,7 @@ export function getEffectiveAdState(
     sessionAds: [
       {
         adId: "queue-ad-placeholder",
+        idIsSynthetic: true,
         title: t("streamLoading.ads.advertisementInProgress"),
         description: t("streamLoading.ads.mediaWillAppear"),
       },
@@ -192,7 +193,7 @@ export function getActiveQueueAd(
   adState: SessionAdState | undefined,
   activeAdId: string | null,
 ): SessionAdInfo | undefined {
-  const ads = getSessionAdItems(adState);
+  const ads = getSessionAdItems(adState).filter((ad) => !ad.idIsSynthetic);
   if (!ads.length) {
     return undefined;
   }
@@ -211,7 +212,7 @@ export function getNextQueueAd(
   adState: SessionAdState | undefined,
   activeAdId: string,
 ): SessionAdInfo | undefined {
-  const ads = getSessionAdItems(adState);
+  const ads = getSessionAdItems(adState).filter((ad) => !ad.idIsSynthetic);
   if (!ads.length) {
     return undefined;
   }
