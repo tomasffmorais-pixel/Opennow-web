@@ -6,6 +6,7 @@ import { registerApi } from "./api";
 import { attachSignalingBridge } from "./signalingBridge";
 import { cacheManager } from "./services/cacheManager";
 import { cookieSessionMiddleware } from "./sessionStore";
+import { accessGateMiddleware } from "./accessGate";
 
 const app = express();
 const server = createServer(app);
@@ -13,7 +14,7 @@ const port = Number(process.env.PORT ?? 3000);
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
-app.use("/api", cookieSessionMiddleware);
+app.use(express.urlencoded({ extended: false, limit: "4kb" }));
 app.use((request, response, next) => {
   response.setHeader("Referrer-Policy", "same-origin");
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -28,6 +29,8 @@ app.use((request, response, next) => {
   if (request.path.startsWith("/api/")) response.setHeader("Cache-Control", "no-store");
   next();
 });
+app.use(accessGateMiddleware);
+app.use("/api", cookieSessionMiddleware);
 app.use((request, _response, next) => {
   if (request.method !== "GET" && request.path.startsWith("/api/") && request.header("x-opennow-client") !== "web") {
     next(Object.assign(new Error("Invalid same-origin request."), { statusCode: 403 }));
