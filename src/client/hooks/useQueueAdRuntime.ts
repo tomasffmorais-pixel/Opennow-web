@@ -350,6 +350,11 @@ export function useQueueAdRuntime({
         } catch (error) {
           console.warn(`[QueueAds] Failed to report ${action} for ${adId}:`, error);
 
+          if (action === "cancel" && options?.cancelReason === "FAILED_TO_REQUEST_ADS") {
+            // The next CloudMatch poll can retry the failed ad-request report.
+            delete adReportStateRef.current[adId];
+          }
+
           if (action === "finish") {
             console.log(`[QueueAds] finish rejected — clearing local ad list for adId=${adId}`);
             delete adReportStateRef.current[adId];
@@ -467,6 +472,15 @@ export function useQueueAdRuntime({
     reportQueueAdActionRef.current = reportQueueAdAction;
   }, [reportQueueAdAction]);
 
+
+
+  const effectiveAdState = getEffectiveAdState(t, session, subscriptionInfo, authSession);
+  const activeQueueAd = useMemo(
+    () => getActiveQueueAd(effectiveAdState, activeQueueAdId),
+    [activeQueueAdId, effectiveAdState],
+  );
+  const activeQueueAdMediaUrl = getPreferredSessionAdMediaUrl(activeQueueAd) ?? (activeQueueAd ? adMediaUrlCacheRef.current[activeQueueAd.adId] : undefined);
+
   // When NVIDIA requires a real queue ad but provides no playable media URL,
   // StreamLoading intentionally has no video element to emit an error event.
   // Report the browser client's FAILED_TO_REQUEST_ADS action after a short
@@ -527,13 +541,6 @@ export function useQueueAdRuntime({
     sessionRef,
     subscriptionInfo,
   ]);
-
-  const effectiveAdState = getEffectiveAdState(t, session, subscriptionInfo, authSession);
-  const activeQueueAd = useMemo(
-    () => getActiveQueueAd(effectiveAdState, activeQueueAdId),
-    [activeQueueAdId, effectiveAdState],
-  );
-  const activeQueueAdMediaUrl = getPreferredSessionAdMediaUrl(activeQueueAd) ?? (activeQueueAd ? adMediaUrlCacheRef.current[activeQueueAd.adId] : undefined);
 
   useEffect(() => {
     const nextActiveAd = getActiveQueueAd(effectiveAdState, activeQueueAdIdRef.current);
