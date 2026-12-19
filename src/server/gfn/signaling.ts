@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import WebSocket from "ws";
 
 import type {
@@ -6,14 +8,13 @@ import type {
   MainToRendererSignalingEvent,
   SendAnswerRequest,
 } from "@shared/gfn";
-import { GFN_PLAY_ORIGIN } from "./clientHeaders";
+import { GFN_PLAY_ORIGIN, GFN_USER_AGENT } from "./clientHeaders";
 
 const SIGNALING_CONNECT_TIMEOUT_MS = 20_000;
 
-/** Current GeForce NOW browser/native WebRTC signaling wire protocol. */
-export const GFN_SIGNALING_VERSION = "3.0";
-export const GFN_SIGNALING_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36";
+/** Wire protocol used by the official OpenNOW browser client. */
+export const GFN_SIGNALING_VERSION = "2";
+export const GFN_SIGNALING_USER_AGENT = GFN_USER_AGENT;
 
 export function buildGfnSignInUrl(
   signalingServer: string,
@@ -28,7 +29,7 @@ export function buildGfnSignInUrl(
   const signInUrl = new URL(baseUrl);
 
   signInUrl.protocol = "wss:";
-  const basePath = signInUrl.pathname.replace(/\/+$/, "");
+  const basePath = signInUrl.pathname.replace(/\\/+$/, "");
   signInUrl.pathname = basePath.endsWith("/sign_in") ? basePath : `${basePath}/sign_in`;
   signInUrl.search = "";
   signInUrl.searchParams.set("peer_id", peerName);
@@ -48,14 +49,13 @@ export function buildGfnPeerInfoPacket(
     ackid,
     peer_info: {
       browser: "Chrome",
-      browserVersion: "131.0.0.0",
+      browserVersion: "131",
       connected: true,
       id: peerId,
       name: peerName,
-      peer_role: 1,
+      peerRole: 0,
       resolution,
-      version: 3,
-      signalingVersion: GFN_SIGNALING_VERSION,
+      version: 2,
     },
   };
 }
@@ -163,12 +163,15 @@ export class GfnSignalingClient {
     console.log("[Signaling] Protocol:", protocol);
 
     await new Promise<void>((resolve, reject) => {
+      // Keep the handshake aligned with the official OpenNOW Web client.
+      // Let the ws package generate the transport key and verify TLS normally.
+      const urlHost = url.replace(/^wss?:\/\//, "").split("/")[0];
       const ws = new WebSocket(url, protocol, {
-        // Match the current GFN browser signaling handshake. The ws library
-        // generates Host, Sec-WebSocket-Key and protocol headers itself.
         headers: {
+          Host: urlHost,
           Origin: GFN_PLAY_ORIGIN,
           "User-Agent": GFN_SIGNALING_USER_AGENT,
+          "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
         },
       });
 
