@@ -7,7 +7,11 @@ import { fetchLibraryGamesUncached, markGameOwned } from "./gfn/libraryGames";
 import { fetchPublicGamesUncached } from "./gfn/publicGames";
 import { claimSession, createSession, getActiveSessions, pollSession, reportSessionAd, stopSession } from "./gfn/cloudmatch";
 import { fetchSubscription } from "./gfn/subscription";
-import { fetchPrintedWasteQueue, fetchPrintedWasteServerMapping } from "./gfn/printedWaste";
+import {
+  fetchPrintedWasteQueue,
+  fetchPrintedWasteServerMapping,
+  isSelectablePrintedWasteZone,
+} from "./gfn/printedWaste";
 import { getLoginProviders } from "./webAuth";
 import { getSession } from "./sessionStore";
 
@@ -172,11 +176,32 @@ export function registerApi(app: Express): void {
     if (!appId) throw Object.assign(new Error("This game does not expose a launchable GFN app ID."), { statusCode: 400 });
 
     const input = request.body as Omit<SessionCreateRequest, "token" | "appId" | "streamingBaseUrl">;
+    const requestedZone = typeof input.zone === "string" && input.zone.trim() ? input.zone.trim() : "prod";
+    let streamingBaseUrl: string | undefined = auth.provider.streamingServiceUrl;
+
+    if (requestedZone !== "prod") {
+      if (auth.provider.code.trim().toUpperCase() !== "NVIDIA") {
+        throw Object.assign(new Error("Manual server selection is only available for NVIDIA accounts."), { statusCode: 400 });
+      }
+
+      const [queueData, serverMapping] = await Promise.all([
+        fetchPrintedWasteQueue(),
+        fetchPrintedWasteServerMapping(),
+      ]);
+      if (!isSelectablePrintedWasteZone(requestedZone, queueData, serverMapping)) {
+        throw Object.assign(new Error("The selected server is no longer available. Refresh the server list and choose another zone."), { statusCode: 400 });
+      }
+
+      // A concrete NP-* zone uses its own CloudMatch hostname instead of the provider's default load balancer.
+      streamingBaseUrl = undefined;
+    }
+
     const session = await createSession({
       ...input,
+      zone: requestedZone,
       appId,
       token: auth.tokens.idToken ?? auth.tokens.accessToken,
-      streamingBaseUrl: auth.provider.streamingServiceUrl,
+      streamingBaseUrl,
       internalTitle: String(input.internalTitle || appId),
       settings: { ...input.settings, clientMode: "web", transportMode: "webrtc" },
     });
