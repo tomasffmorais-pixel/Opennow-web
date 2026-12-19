@@ -1,5 +1,3 @@
-import { randomBytes } from "node:crypto";
-
 import WebSocket from "ws";
 
 import type {
@@ -8,7 +6,7 @@ import type {
   MainToRendererSignalingEvent,
   SendAnswerRequest,
 } from "@shared/gfn";
-import { GFN_PLAY_ORIGIN, GFN_USER_AGENT } from "./clientHeaders";
+import { GFN_PLAY_ORIGIN } from "./clientHeaders";
 
 const SIGNALING_CONNECT_TIMEOUT_MS = 20_000;
 
