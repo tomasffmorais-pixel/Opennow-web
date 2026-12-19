@@ -14,6 +14,23 @@ export const SIGNALING_RECOVERY_ATTEMPT_DELAYS_MS = [0, 3000] as const;
 export const SIGNALING_RECOVERY_STABLE_RESET_DELAY_MS = 15000;
 export const SIGNALING_REMOTE_ICE_GRACE_MS = 5000;
 export const ICE_DISCONNECTED_RECOVERY_GRACE_MS = 7000;
+export const STREAM_SIGNALING_OFFER_TIMEOUT_MS = 25_000;
+export const STREAM_FIRST_VIDEO_FRAME_TIMEOUT_MS = 30_000;
+
+export type StreamStartupStallPhase = "offer" | "first-frame";
+
+export function getStreamStartupStallPhase(
+  status: StreamStatus,
+  hasVideoFrame: boolean,
+): StreamStartupStallPhase | null {
+  if (status === "connecting") {
+    return "offer";
+  }
+  if (status === "streaming" && !hasVideoFrame) {
+    return "first-frame";
+  }
+  return null;
+}
 
 export function isExpectedNativeSessionClose(reason: string): boolean {
   const normalized = reason.trim().toLowerCase();
