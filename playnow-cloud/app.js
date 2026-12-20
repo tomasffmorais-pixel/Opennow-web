@@ -38,8 +38,9 @@ function launch(value) {
   $("resultLink").href = target.url;
   $("openResult").hidden = false;
 
-  const opened = window.open(target.url, "_blank", "noopener,noreferrer");
+  const opened = window.open(target.url, "_blank");
   if (opened) {
+    opened.opener = null;
     $("launchHint").textContent = "A Roblox abriu num novo separador. Procura «Jogar no navegador» na página da experiência, se estiver disponível.";
   } else {
     $("launchHint").textContent = "O navegador bloqueou a nova janela. Usa o botão «Abrir Roblox» abaixo.";
