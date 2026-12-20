@@ -355,6 +355,8 @@ export function App(): JSX.Element {
   const [localSessionTimerWarning, setLocalSessionTimerWarning] = useState<LocalSessionTimerWarningState | null>(null);
   const previousFreeTierRemainingSecondsRef = useRef<number | null>(null);
   const sessionLimitStopTriggeredRef = useRef(false);
+  // Free members get one automatic continuation through the normal NVIDIA queue.
+  const freeTierAutoRequeueUsedRef = useRef(false);
 
   const { playtime, startSession: startPlaytimeSession, endSession: endPlaytimeSession } = usePlaytime();
   const sessionElapsedSeconds = useElapsedSeconds(sessionStartedAtMs, streamStatus === "streaming");
@@ -2717,7 +2719,7 @@ export function App(): JSX.Element {
   }, [attemptSessionRecovery, diagnosticsStore, handleExpectedNativeSessionClose, markDiscordStreamStarted, nativeInputBridgeReady, refreshNavbarActiveSession, resetLaunchRuntime, scheduleStableRecoveryReset, settings, streamMicLevel, streamVolume, t]);
 
   // Play game handler
-  const handlePlayGame = useCallback(async (game: GameInfo, options?: { bypassGuards?: boolean; streamingBaseUrl?: string; serverZoneId?: string; variantId?: string }) => {
+  const handlePlayGame = useCallback(async (game: GameInfo, options?: { bypassGuards?: boolean; streamingBaseUrl?: string; serverZoneId?: string; variantId?: string; automaticQueueRetry?: boolean }) => {
     if (!selectedProvider) return;
 
     console.log("handlePlayGame entry", {
@@ -2734,6 +2736,10 @@ export function App(): JSX.Element {
         navbarSessionAction: navbarSessionActionInFlightRef.current,
       });
       return;
+    }
+
+    if (!options?.automaticQueueRetry) {
+      freeTierAutoRequeueUsedRef.current = false;
     }
 
     const selectedVariantId = options?.variantId ?? variantByGameId[game.id] ?? defaultVariantId(game);
@@ -3556,8 +3562,9 @@ export function App(): JSX.Element {
     void refreshNavbarActiveSession();
   }, [endPlaytimeSession, markExplicitSignalingShutdown, refreshNavbarActiveSession, resetLaunchRuntime, resolveExitPrompt, stopSessionByTarget, streamingGame]);
 
-  // Enforce OpenNOW's per-session cap for every plan; the GFN limit is applied
-  // first by getSessionLimitSecondsForTier, then capped at 60 minutes.
+  // Enforce the two-hour OpenNOW allowance. Free GFN sessions are one hour,
+  // so their first expiry requests one more session through the normal NVIDIA queue.
+  // NVIDIA still controls the actual queue position, ads, and monthly playtime limits.
   useEffect(() => {
     if (!isStreaming || sessionStartedAtMs === null) {
       sessionLimitStopTriggeredRef.current = false;
@@ -3568,9 +3575,44 @@ export function App(): JSX.Element {
     }
 
     sessionLimitStopTriggeredRef.current = true;
-    console.info("[OpenNOW] 60-minute session limit reached; ending the stream.");
-    void handleStopStream();
-  }, [handleStopStream, isStreaming, sessionStartedAtMs, sessionTimeRemainingSeconds]);
+    const expiredGame = streamingGame;
+    const shouldAutoRequeue =
+      sessionLimitTier === "FREE" &&
+      expiredGame !== null &&
+      !freeTierAutoRequeueUsedRef.current;
+
+    if (shouldAutoRequeue) {
+      freeTierAutoRequeueUsedRef.current = true;
+    }
+
+    console.info("[OpenNOW] Session limit reached; ending the stream.");
+    void (async () => {
+      await handleStopStream();
+
+      if (!shouldAutoRequeue || !expiredGame || !authSession || !selectedProvider) {
+        return;
+      }
+
+      try {
+        // Allow NVIDIA to register the ended session before asking for the next queue entry.
+        await sleep(1200);
+        console.info("[OpenNOW] Requesting the next Free session through the normal NVIDIA queue.");
+        await handlePlayGame(expiredGame, { bypassGuards: true, automaticQueueRetry: true });
+      } catch (error) {
+        console.error("[OpenNOW] Automatic queue re-entry failed:", error);
+      }
+    })();
+  }, [
+    authSession,
+    handlePlayGame,
+    handleStopStream,
+    isStreaming,
+    selectedProvider,
+    sessionLimitTier,
+    sessionStartedAtMs,
+    sessionTimeRemainingSeconds,
+    streamingGame,
+  ]);
 
   const handleDismissLaunchError = useCallback(async () => {
     markExplicitSignalingShutdown();
