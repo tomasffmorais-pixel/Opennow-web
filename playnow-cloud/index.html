@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
+<title>PlayNOW Cloud</title><link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
+</head><body>
+<header><a class="brand" href="#top"><b>P</b> PLAYNOW <span>CLOUD</span></a><nav><a href="#estado">Estado</a><a href="#tecnologia">Tecnologia</a><a href="#progresso">Progresso</a></nav><a class="roblox" href="https://www.roblox.com/" target="_blank" rel="noopener noreferrer">Roblox oficial ↗</a></header>
+<main id="top">
+<section class="hero wrap"><div><div class="eyebrow">● PROJETO EM DESENVOLVIMENTO</div><h1>O Roblox.<br><em>Na nuvem.</em><br>No teu browser.</h1><p>Estamos a construir uma plataforma própria de cloud gaming: o cliente Roblox oficial corre numa máquina remota com GPU e a imagem é transmitida para o teu dispositivo.</p><a class="primary" href="#estado">Ver estado do projeto ↓</a><p class="note">O PlayNOW nunca pede a tua palavra-passe Roblox. O login será sempre feito no cliente oficial.</p></div><div class="screen" aria-hidden="true"><div class="screen-head">PLAYNOW / STREAM</div><div class="play">▶</div><b>CLOUD SESSION</b><small>NO GPU WORKER CONNECTED</small><footer>VIDEO: WAITING • INPUT: WAITING • WEBRTC: OFFLINE</footer></div></section>
+<section class="wrap section" id="estado"><div class="section-head"><div class="eyebrow">CONTROL PLANE</div><h2>Estado da infraestrutura</h2><p>O site e a API estão preparados. Ainda não existe nenhuma máquina GPU associada.</p></div>
+<div class="stats"><article><small>API DE SESSÕES</small><strong id="apiMetric">A verificar</strong><p id="apiDescription">A consultar o serviço de controlo.</p></article><article><small>NÓS GPU DISPONÍVEIS</small><strong id="gpuMetric">—</strong><p id="gpuDescription">Máquinas remotas prontas para executar jogos.</p></article><article><small>SESSÕES ATIVAS</small><strong id="sessionMetric">—</strong><p>Jogadores ligados neste momento.</p></article></div>
+<div class="launch"><div><b id="overallStatus">A verificar API...</b><p id="launchMessage">O arranque fica bloqueado até existir um nó Windows com GPU passthrough e streaming seguro.</p></div><button id="startButton" disabled>Iniciar cloud gaming →</button></div><p class="notice" id="apiNotice" role="status" aria-live="polite">A verificar se a API está disponível…</p></section>
+<section class="wrap section" id="tecnologia"><div class="section-head"><div class="eyebrow">ARQUITETURA</div><h2>Três peças para uma sessão real</h2></div><div class="cards">
+<article><small>01 / BROWSER</small><h3>Player web</h3><p>Vídeo e áudio no browser; teclado, rato e comando enviados de volta. A ligação terá de usar HTTPS, autenticação e credenciais temporárias.</p></article>
+<article><small>02 / CONTROL PLANE</small><h3>Gestor de sessões</h3><p>Valida pedidos, atribui um nó disponível, acompanha a sessão e termina-a. Esta API está em modo fechado até existir GPU.</p></article>
+<article><small>03 / GPU WORKER</small><h3>Máquina remota</h3><p>Windows compatível, GPU atribuída diretamente à VM, cliente Roblox oficial e host de streaming com codificação por hardware.</p></article>
+</div></section>
+<section class="wrap section" id="progresso"><div class="section-head"><div class="eyebrow">ROADMAP</div><h2>O que já está feito</h2><p>Sem esconder o que ainda falta para uma sessão verdadeira.</p></div><div class="roadmap">
+<div><b>✓</b><span><strong>Site Cloud independente</strong><small>Publicado como serviço separado.</small></span><i>Concluído</i></div>
+<div><b>✓</b><span><strong>API de controlo e estado</strong><small>Online, sem capacidade para iniciar sessões.</small></span><i>Concluído</i></div>
+<div><b>…</b><span><strong>Máquina Windows com GPU passthrough</strong><small>Requer hardware cloud compatível e validação.</small></span><i>Pendente</i></div>
+<div><b>…</b><span><strong>Gateway WebRTC seguro</strong><small>O cliente browser experimental encontrado só documenta uso em rede local.</small></span><i>Pendente</i></div>
+<div><b>…</b><span><strong>Teste real com Roblox</strong><small>Apenas com o cliente oficial, sem modificar proteções.</small></span><i>Pendente</i></div>
+</div></section>
+<section class="wrap warning"><b>Transparência</b><p>Este protótipo ainda não transmite jogos. A API reporta zero máquinas GPU e recusa pedidos de sessão. A Roblox exige GPU passthrough numa VM e não permite versões modificadas do cliente. Não vamos contornar essas proteções.</p></section>
+</main><footer class="wrap"><a class="brand" href="#top"><b>P</b> PLAYNOW <span>CLOUD</span></a><small>Projeto independente • Não afiliado à Roblox Corporation</small><a href="https://github.com/OpenstreamCo/moonlight-webrtc-web" target="_blank" rel="noopener noreferrer">Streaming em avaliação ↗</a></footer>
+</body></html>
