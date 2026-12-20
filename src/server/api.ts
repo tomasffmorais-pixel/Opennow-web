@@ -15,6 +15,18 @@ import {
 import { getLoginProviders } from "./webAuth";
 import { getSession } from "./sessionStore";
 
+function requireNvidiaAccountAge(age: number | undefined): number {
+  if (age === undefined || !Number.isInteger(age) || age < 0 || age > 120) {
+    throw Object.assign(
+      new Error(
+        "NVIDIA did not provide an account-age claim. Check that your real date of birth is saved in your NVIDIA Account, then sign out of OpenNOW and sign in again.",
+      ),
+      { statusCode: 422 },
+    );
+  }
+  return age;
+}
+
 function asyncRoute(handler: (request: Request, response: Response) => Promise<void>) {
   return (request: Request, response: Response, next: NextFunction) => {
     void handler(request, response).catch(next);
@@ -167,6 +179,7 @@ export function registerApi(app: Express): void {
   app.post("/api/stream/create", asyncRoute(async (request, response) => {
     const state = getSession(request, response);
     const auth = await state.requireAuth();
+    const userAge = requireNvidiaAccountAge(auth.user.age);
     const requestedId = String(request.body?.appId ?? "");
     const appId = await resolveLaunchAppId(
       auth.tokens.idToken ?? auth.tokens.accessToken,
@@ -198,6 +211,7 @@ export function registerApi(app: Express): void {
 
     const session = await createSession({
       ...input,
+      userAge,
       zone: requestedZone,
       appId,
       token: auth.tokens.idToken ?? auth.tokens.accessToken,
@@ -242,8 +256,10 @@ export function registerApi(app: Express): void {
     const state = getSession(request, response);
     const auth = await state.requireAuth();
     const input = request.body as SessionClaimRequest;
+    const userAge = requireNvidiaAccountAge(auth.user.age);
     const claimed = await claimSession({
       ...input,
+      userAge,
       token: auth.tokens.idToken ?? auth.tokens.accessToken,
       streamingBaseUrl: input.streamingBaseUrl ?? auth.provider.streamingServiceUrl,
       settings: input.settings ? { ...input.settings, clientMode: "web", transportMode: "webrtc" } : undefined,
