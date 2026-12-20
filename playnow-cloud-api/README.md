@@ -13,6 +13,7 @@ Security defaults:
 - No credential handling.
 - No browser-to-worker direct connection.
 - No session start while infrastructure is absent.
+- Session endpoint deliberately refuses requests until a real worker and secure stream gateway are configured.
 
 Render:
 - Build: `npm run check && npm test`
