@@ -188,7 +188,7 @@ catalogSearch.addEventListener("input", renderGames);
 
 favoritesToggle.addEventListener("click", () => {
   showFavoritesOnly = !showFavoritesOnly;
-  document.getElementById("favoritos").scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  document.getElementById("favoritos")?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   renderGames();
   if (showFavoritesOnly) {
     showToast("A mostrar os teus favoritos guardados neste dispositivo.");
