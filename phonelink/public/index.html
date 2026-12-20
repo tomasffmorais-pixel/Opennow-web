@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10121b">
+<meta name="description" content="PhoneLink Bridge — controla o teu Redmi pela Internet com um comando BLE próprio.">
+<title>PhoneLink Bridge</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e16;--panel:#151a27;--panel2:#1b2232;--line:#2a354a;--text:#f4f7ff;--muted:#9ba8bd;--violet:#8e7dff;--mint:#5ce1b6;--amber:#ffc66d;--red:#ff7f91}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(850px 460px at 10% -10%,#5546a933,transparent 65%),radial-gradient(700px 420px at 100% 30%,#156d6740,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.shell{max-width:1120px;margin:auto;padding:0 22px}
+header{height:74px;border-bottom:1px solid #ffffff14;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:.11em}
+.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(140deg,#9a8bff,#5549b8);display:grid;place-items:center;box-shadow:0 7px 25px #8675ff55}
+.logo svg{width:22px;height:22px}
+.badge{font-size:10px;font-weight:850;letter-spacing:.11em;color:#a6f1d8;border:1px solid #5ce1b655;background:#5ce1b611;padding:7px 11px;border-radius:99px}
+main{padding:36px 0 64px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-bottom:18px}
+.panel{background:linear-gradient(145deg,#191f2f,#121724);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 16px 55px #0005}
+.kicker{font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase;color:#b9b0ff}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.02;letter-spacing:-.06em;margin:12px 0}
+h1 span{background:linear-gradient(90deg,#c1b6ff,#68e5c1);background-clip:text;color:transparent}
+p{color:var(--muted);margin:8px 0}
+.small{font-size:12px}
+h2{font-size:17px;margin:0 0 13px}
+h3{font-size:13px;margin:0 0 7px}
+.btn{border:0;border-radius:12px;padding:12px 16px;color:#fff;background:linear-gradient(105deg,#9484ff,#6658d6);font:inherit;font-size:12px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,filter .15s;text-decoration:none}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.secondary{background:#ffffff0b;border:1px solid #ffffff20;color:#e8ecf7}
+.btn.ghost{padding:8px 11px;background:#ffffff0b;border:1px solid #ffffff1a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#0d121d;border:1px solid #ffffff12;border-radius:14px;padding:14px}
+.stat span{font-size:10px;color:var(--muted);font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.stat strong{display:block;font-size:18px;margin-top:6px}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#69778d;margin-right:6px}
+.status-dot.on{background:var(--mint);box-shadow:0 0 11px #5ce1b699}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.code-box{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px dashed #8074dd88;background:#8e7dff10;border-radius:14px;margin:14px 0}
+.code{font-size:29px;font-weight:950;letter-spacing:.19em;color:#d4ceff;font-variant-numeric:tabular-nums}
+.info-row{display:flex;align-items:center;gap:10px;margin:9px 0;color:#dce4f1;font-size:13px}
+.icon{width:29px;height:29px;border-radius:9px;background:#ffffff0b;display:grid;place-items:center;color:#bdb2ff;flex:none}
+.divider{height:1px;background:#ffffff12;margin:18px 0}
+.keygrid{display:grid;grid-template-columns:repeat(3,43px);gap:5px;justify-content:center;margin:15px 0}
+.key{height:38px;border-radius:9px;background:#252d40;border:1px solid #39465f;display:grid;place-items:center;font-size:12px;font-weight:900;color:#e5e9f5}
+.key.blank{opacity:0}
+.key.wide{grid-column:span 3;width:100%;height:34px}
+.steps{display:grid;gap:11px}
+.step{display:flex;align-items:flex-start;gap:11px}
+.step-num{width:25px;height:25px;border-radius:8px;background:#8e7dff20;color:#c0b7ff;display:grid;place-items:center;font-size:11px;font-weight:900;flex:none}
+.step p{font-size:12px;margin:0}
+.note{border:1px solid #6f5c2e;background:#ffc66d0d;border-radius:13px;padding:13px 15px;color:#f0d7a9;font-size:12px}
+.note strong{color:#ffe7b9}
+.danger{border-color:#6e3946;background:#ff7f910d;color:#ffc3cc}
+footer{padding:20px 0;border-top:1px solid #ffffff14;color:#818da3;font-size:11px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+a{color:#bdb4ff}
+.hidden{display:none!important}
+#controlArea{display:grid;gap:12px;margin-top:14px}
+.control-pad{min-height:170px;border:1px dashed #65728a;border-radius:15px;background:#0d121d;display:grid;place-items:center;text-align:center;padding:18px;outline:none}
+.control-pad.active{border-color:var(--mint);background:#5ce1b60d}
+.control-pad strong{display:block;font-size:15px}
+.control-pad span{color:var(--muted);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){.hero,.grid{grid-template-columns:1fr}.shell{padding:0 14px}main{padding-top:22px}.panel{padding:18px}.badge{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M5 8h14l2 9a2 2 0 0 1-2 2h-1l-3-4H9l-3 4H5a2 2 0 0 1-2-2l2-9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></div><div>PHONELINK <span style="color:#a89cff">BRIDGE</span></div></div>
+  <div class="badge">REMOTE INPUT LAB · BETA</div>
+</header>
+<main>
+<section class="hero">
+  <div class="panel">
+    <div class="kicker">O teu comando, pela Internet</div>
+    <h1>PC para Redmi.<br><span>Sem app no telemóvel.</span></h1>
+    <p>O PC envia os movimentos para um pequeno adaptador PhoneLink. O adaptador apresenta-se ao Redmi como um comando Bluetooth BLE — sem ADB e sem depuração.</p>
+    <div class="row" style="margin-top:19px">
+      <button class="btn" id="createBtn">Criar ligação <span>↗</span></button>
+      <a class="btn secondary" href="https://meet.google.com/" target="_blank" rel="noopener">Abrir Meet para vídeo</a>
+    </div>
+    <p class="small" style="margin-top:14px">Os dois lados podem usar redes diferentes. O adaptador e o PC só precisam de acesso à Internet.</p>
+  </div>
+  <div class="panel">
+    <h2>Estado da ligação</h2>
+    <div class="stats">
+      <div class="stat"><span>PC</span><strong><i class="status-dot" id="pcDot"></i><b id="pcState">Desligado</b></strong></div>
+      <div class="stat"><span>Adaptador</span><strong><i class="status-dot" id="bridgeDot"></i><b id="bridgeState">À espera</b></strong></div>
+      <div class="stat"><span>Bluetooth</span><strong id="bleState">Não verificado</strong></div>
+      <div class="stat"><span>Sessão</span><strong id="sessionState">Não criada</strong></div>
+    </div>
+    <div class="divider"></div>
+    <p class="small">A ligação de controlo transporta apenas comandos pequenos. O vídeo do ecrã é partilhado separadamente pelo Meet ou Cast.</p>
+  </div>
+</section>
+<section class="grid">
+  <div class="panel">
+    <h2>1. Emparelhar o adaptador</h2>
+    <p class="small">Cria uma sessão. Depois introduz o código de 8 caracteres no portal de configuração do adaptador PhoneLink.</p>
+    <div class="code-box"><div><div class="kicker">Código único de emparelhamento</div><div class="code" id="pairCode">--------</div></div><button class="btn ghost" id="copyBtn" disabled>Copiar</button></div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><p>O adaptador entra no Wi-Fi de casa e pede o código mostrado acima.</p></div>
+      <div class="step"><div class="step-num">2</div><p>Emparelha o “PhoneLink Bridge” nas definições Bluetooth do Redmi, uma única vez.</p></div>
+      <div class="step"><div class="step-num">3</div><p>Quando aparecer “Adaptador ligado”, ativa os controlos no painel do PC.</p></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>2. Controlar o jogo</h2>
+    <p class="small">Clica em iniciar controlos e mantém esta página em primeiro plano. Clica dentro do painel para capturar o rato.</p>
+    <div class="keygrid" aria-label="WASD"><div class="key blank"></div><div class="key">W</div><div class="key blank"></div><div class="key">A</div><div class="key">S</div><div class="key">D</div><div class="key wide">ESPAÇO · SALTAR</div></div>
+    <div class="row">
+      <button class="btn" id="startBtn" disabled>Ativar controlos</button>
+      <button class="btn secondary" id="stopBtn" disabled>Parar</button>
+    </div>
+    <div id="controlArea" class="hidden">
+      <div id="controlPad" class="control-pad" tabindex="0">
+        <div><strong>Controlos ativos</strong><span>WASD = analógico esquerdo · rato = analógico direito · espaço = botão A<br>Clica aqui e move o rato para controlar a câmara.</span></div>
+      </div>
+      <p class="small" id="inputStatus">À espera de comandos…</p>
+    </div>
+    <div class="divider"></div>
+    <div class="note"><strong>Mapeamento:</strong> WASD vira um analógico virtual; rato vira o analógico da câmara. Espaço e clique esquerdo enviam botões de comando. O resultado depende do suporte a gamepad do jogo Roblox.</div>
+  </div>
+</section>
+<section class="panel" style="margin-top:18px">
+  <h2>3. Ver o ecrã do Redmi a longa distância</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">A</div><p>No Redmi, inicia uma reunião Meet e escolhe partilhar o ecrã inteiro.</p></div>
+    <div class="step"><div class="step-num">B</div><p>No PC, entra na mesma reunião pelo navegador. Funciona mesmo com redes Wi-Fi diferentes.</p></div>
+    <div class="step"><div class="step-num">C</div><p>Deixa o Meet numa janela e o PhoneLink noutra. O Meet leva o vídeo; o PhoneLink leva os controlos.</p></div>
+  </div>
+  <p class="small">O PhoneLink não pede a palavra-passe Roblox, não lê mensagens nem guarda o conteúdo do ecrã.</p>
+</section>
+<div class="note danger" style="margin-top:18px"><strong>Requisito físico:</strong> esta página sozinha não controla Android. É necessário o adaptador ESP32-S3 PhoneLink com o firmware do projeto, ligado ao Wi-Fi e emparelhado por Bluetooth com o Redmi. Ainda não existe adaptador físico incluído nesta publicação.</div>
+</main>
+<footer><span>PhoneLink Bridge · protótipo independente</span><span>Controlo remoto por Internet · dados de sessão temporários</span></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let controllerToken = null;
+let socket = null;
+let active = false;
+let pointerLocked = false;
+let dx = 0, dy = 0;
+const held = new Set();
+const buttons = new Set();
+const host = location.host;
+function setStatus(id, text, online=false) {
+  $(id).textContent = text;
+  const dot = id === "pcState" ? $("pcDot") : $("bridgeDot");
+  if (dot) dot.classList.toggle("on", online);
+}
+function connectController(token) {
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  socket = new WebSocket(scheme + "//" + host + "/ws?role=controller&token=" + encodeURIComponent(token));
+  socket.addEventListener("open", () => {
+    setStatus("pcState","Ligado",true);
+    $("inputStatus").textContent = "Ligação ao servidor ativa.";
+  });
+  socket.addEventListener("message", event => {
+    let msg; try { msg = JSON.parse(event.data); } catch { return; }
+    if (msg.type === "connected") {
+      setStatus("pcState","Ligado",true);
+      setStatus("bridgeState",msg.bridgeOnline ? "Ligado" : "À espera",!!msg.bridgeOnline);
+    }
+    if (msg.type === "bridge_status") {
+      setStatus("bridgeState",msg.online ? "Ligado" : "À espera",!!msg.online);
+      $("bleState").textContent = msg.bleConnected ? "Emparelhado" : (msg.online ? "A ligar…" : "Não verificado");
+      $("startBtn").disabled = !msg.online || !activeSession;
+    }
+  });
+  socket.addEventListener("close", () => {
+    setStatus("pcState","Desligado",false);
+    $("startBtn").disabled = true;
+    if (active) stopControls();
+  });
+  socket.addEventListener("error", () => { $("inputStatus").textContent = "Falha na ligação. Verifica a Internet e tenta criar outra sessão."; });
+}
+let activeSession = false;
+$("createBtn").addEventListener("click", async () => {
+  $("createBtn").disabled = true;
+  $("createBtn").textContent = "A criar…";
+  try {
+    const response = await fetch("/api/sessions", {
+      method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({label:"PC controller"})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Não foi possível criar sessão");
+    controllerToken = data.controllerToken;
+    activeSession = true;
+    $("pairCode").textContent = data.code;
+    $("copyBtn").disabled = false;
+    $("sessionState").textContent = "Ativa · 2 h";
+    $("inputStatus").textContent = "Código criado. Introduz este código no portal do adaptador.";
+    connectController(controllerToken);
+  } catch (error) {
+    alert("Não foi possível criar a ligação: " + error.message);
+  } finally {
+    $("createBtn").disabled = false;
+    $("createBtn").textContent = "Criar ligação ↗";
+  }
+});
+$("copyBtn").addEventListener("click", async () => {
+  const code = $("pairCode").textContent;
+  try { await navigator.clipboard.writeText(code); $("copyBtn").textContent="Copiado"; }
+  catch { $("copyBtn").textContent="Seleciona o código"; }
+});
+function sendFrame() {
+  if (!active || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({
+    type:"input", keys:[...held], buttons:[...buttons], dx, dy
+  }));
+  dx = 0; dy = 0;
+}
+let sendTimer = null;
+function startControls() {
+  if (!activeSession || !socket || socket.readyState !== WebSocket.OPEN) return;
+  active = true;
+  $("controlArea").classList.remove("hidden");
+  $("startBtn").disabled = true;
+  $("stopBtn").disabled = false;
+  $("inputStatus").textContent = "Controlos ativos. Clica no painel para capturar o rato.";
+  $("controlPad").focus();
+  sendTimer = setInterval(sendFrame, 33);
+}
+function releaseAll() {
+  held.clear(); buttons.clear(); dx=0; dy=0;
+  if (socket?.readyState === WebSocket.OPEN) sendFrame();
+}
+function stopControls() {
+  active = false;
+  if (sendTimer) clearInterval(sendTimer);
+  sendTimer = null;
+  releaseAll();
+  if (document.pointerLockElement) document.exitPointerLock();
+  pointerLocked = false;
+  $("controlArea").classList.add("hidden");
+  $("stopBtn").disabled = true;
+  $("startBtn").disabled = !activeSession;
+  $("inputStatus").textContent = "Controlos parados.";
+}
+$("startBtn").addEventListener("click", startControls);
+$("stopBtn").addEventListener("click", stopControls);
+$("controlPad").addEventListener("click", () => {
+  if (active && $("controlPad").requestPointerLock) $("controlPad").requestPointerLock();
+});
+document.addEventListener("pointerlockchange", () => {
+  pointerLocked = document.pointerLockElement === $("controlPad");
+  $("controlPad").classList.toggle("active", pointerLocked);
+  if (active) $("inputStatus").textContent = pointerLocked ? "Rato capturado. ESC liberta o rato." : "Controlos ativos. Clica no painel para capturar o rato.";
+});
+function keyName(event) {
+  const map = {KeyW:"w",KeyA:"a",KeyS:"s",KeyD:"d",Space:"space",ShiftLeft:"shift",ShiftRight:"shift",KeyE:"e"};
+  return map[event.code] || null;
+}
+window.addEventListener("keydown", event => {
+  if (!active) return;
+  const key = keyName(event);
+  if (!key) return;
+  event.preventDefault();
+  held.add(key);
+});
+window.addEventListener("keyup", event => {
+  const key = keyName(event);
+  if (key) { held.delete(key); if (active) event.preventDefault(); }
+});
+$("controlPad").addEventListener("mousemove", event => {
+  if (!active || !pointerLocked) return;
+  dx = Math.max(-120,Math.min(120,dx + event.movementX));
+  dy = Math.max(-120,Math.min(120,dy + event.movementY));
+});
+$("controlPad").addEventListener("mousedown", event => {
+  if (!active) return;
+  if (event.button === 0) buttons.add("a");
+  if (event.button === 2) buttons.add("b");
+});
+window.addEventListener("mouseup", event => {
+  if (event.button === 0) buttons.delete("a");
+  if (event.button === 2) buttons.delete("b");
+});
+$("controlPad").addEventListener("contextmenu", event => event.preventDefault());
+window.addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+window.addEventListener("beforeunload", () => { releaseAll(); socket?.close(); });
+</script>
+</body>
+</html>
