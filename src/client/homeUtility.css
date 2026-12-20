@@ -1,0 +1,81 @@
+/* ---------- OpenNOW home install + session timer ---------- */
+.home-utility-bar {
+  position: relative; z-index: 8; display: flex; align-items: center;
+  justify-content: flex-end; gap: 12px; width: 100%; min-height: 42px; margin: 0 0 12px;
+}
+.home-session-card {
+  display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto;
+  padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--panel-border-solid));
+  border-radius: 12px; background: color-mix(in srgb, var(--panel) 90%, var(--accent) 10%);
+  color: var(--ink); box-shadow: 0 5px 18px rgba(0,0,0,.14);
+}
+.home-session-live-dot {
+  flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 16%, transparent);
+}
+.home-session-card-copy { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.home-session-card-label {
+  color: var(--ink-soft); font-size: .68rem; font-weight: 700;
+  letter-spacing: .045em; text-transform: uppercase;
+}
+.home-session-card-game {
+  overflow: hidden; color: var(--ink); font-size: .82rem; font-weight: 700;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.home-session-elapsed {
+  display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-left: 8px;
+  color: var(--accent); font-size: .95rem; font-weight: 800;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.home-install-button, .home-install-installed {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  gap: 8px; min-height: 38px; padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--panel-border-solid));
+  border-radius: 11px; background: var(--accent-surface); color: var(--accent);
+  font: inherit; font-size: .78rem; font-weight: 750;
+}
+.home-install-button { cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast); }
+.home-install-button:hover {
+  background: var(--accent-surface-strong); border-color: var(--accent); transform: translateY(-1px);
+}
+.home-install-installed { border-color: var(--panel-border-solid); background: var(--panel); color: var(--ink-soft); }
+.home-install-backdrop {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 18px;
+  background: rgba(3,6,9,.72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+}
+.home-install-dialog {
+  width: min(100%, 480px); max-height: min(86vh, 720px); overflow-y: auto; padding: 22px;
+  border: 1px solid var(--panel-border-solid); border-radius: 20px; background: var(--bg-b);
+  color: var(--ink); box-shadow: var(--shadow-lg);
+}
+.home-install-dialog-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.home-install-dialog-icon {
+  display: grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px;
+  border-radius: 12px; background: var(--accent-surface); color: var(--accent);
+}
+.home-install-dialog-header h2 { flex: 1; margin: 0; font-size: 1.08rem; font-weight: 800; }
+.home-install-dialog-close {
+  display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--panel-border-solid); border-radius: 10px;
+  background: var(--card); color: var(--ink-soft); cursor: pointer;
+}
+.home-install-dialog-intro { margin: 0 0 16px; color: var(--ink-soft); font-size: .84rem; line-height: 1.55; }
+.home-install-instructions { display: grid; gap: 10px; }
+.home-install-instructions > div {
+  padding: 12px 14px; border: 1px solid var(--panel-border); border-radius: 12px; background: var(--card);
+}
+.home-install-instructions h3 { margin: 0 0 4px; color: var(--ink); font-size: .82rem; font-weight: 800; }
+.home-install-instructions p { margin: 0; color: var(--ink-soft); font-size: .78rem; line-height: 1.5; }
+.home-install-dialog-done {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%;
+  min-height: 40px; margin-top: 16px; border: 0; border-radius: 11px;
+  background: var(--accent); color: var(--accent-on); font: inherit; font-size: .82rem;
+  font-weight: 800; cursor: pointer;
+}
+@media (max-width: 680px) {
+  .home-utility-bar { align-items: stretch; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+  .home-session-card { width: 100%; box-sizing: border-box; padding: 9px 10px; }
+  .home-session-elapsed { margin-left: auto; font-size: .9rem; }
+  .home-install-button, .home-install-installed { width: 100%; box-sizing: border-box; min-height: 42px; }
+  .home-install-dialog { padding: 18px; border-radius: 17px; }
+}

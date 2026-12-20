@@ -1,4 +1,4 @@
-import { Search, LayoutGrid, ArrowUpDown, Filter, ChevronDown, Gamepad2, Menu, Play, ChevronRight } from "lucide-react";
+import { Search, LayoutGrid, ArrowUpDown, Filter, ChevronDown, Gamepad2, Menu, Play, ChevronRight, Download, Smartphone, X, Check } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { JSX } from "react";
 import { AnimatePresence, m } from "motion/react";
@@ -7,6 +7,7 @@ import type { CatalogFilterGroup, CatalogSortOption, GameInfo, GamePanelResult, 
 import { getStoreDisplayName, getStoreIconComponent } from "./GameCard";
 import { appendImageType, appendUnique, gameMatchesActiveSession } from "../lib/controllerCatalogUi";
 import { useTranslation } from "../i18n";
+import { SessionElapsedIndicator } from "./ElapsedSessionIndicators";
 import { controllerButton, readControllerGamepadButtons } from "../utils/controllerGamepad";
 import { pageTransition, panelSpring } from "./MotionProvider";
 import { SelectDropdown } from "./ui/SelectDropdown";
@@ -65,6 +66,117 @@ export interface HomePageProps {
   markOwnedInFlightByVariantId?: Record<string, boolean>;
   onPreviousControllerPage?: () => void;
   onNextControllerPage?: () => void;
+  sessionStartedAtMs?: number | null;
+  sessionActive?: boolean;
+  sessionGameTitle?: string | null;
+  isAppInstalled?: boolean;
+  canPromptInstall?: boolean;
+  onInstallApp?: () => void;
+}
+
+
+interface HomeUtilityBarProps {
+  sessionStartedAtMs?: number | null;
+  sessionActive?: boolean;
+  sessionGameTitle?: string | null;
+  isAppInstalled?: boolean;
+  canPromptInstall?: boolean;
+  onInstallApp?: () => void;
+}
+
+function HomeUtilityBar({
+  sessionStartedAtMs = null,
+  sessionActive = false,
+  sessionGameTitle,
+  isAppInstalled = false,
+  canPromptInstall = false,
+  onInstallApp,
+}: HomeUtilityBarProps): JSX.Element {
+  const { t } = useTranslation();
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+
+  const handleInstall = (): void => {
+    if (canPromptInstall && onInstallApp) {
+      onInstallApp();
+      return;
+    }
+    setInstallHelpOpen(true);
+  };
+
+  return (
+    <div className="home-utility-bar">
+      {sessionActive && sessionStartedAtMs !== null && (
+        <div className="home-session-card" role="status" aria-live="off">
+          <span className="home-session-live-dot" aria-hidden="true" />
+          <div className="home-session-card-copy">
+            <span className="home-session-card-label">{t("home.sessionActive")}</span>
+            {sessionGameTitle && <span className="home-session-card-game">{sessionGameTitle}</span>}
+          </div>
+          <SessionElapsedIndicator
+            className="home-session-elapsed"
+            startedAtMs={sessionStartedAtMs}
+            active={sessionActive}
+            iconSize={16}
+          />
+        </div>
+      )}
+
+      {isAppInstalled ? (
+        <span className="home-install-installed">
+          <Check size={14} />
+          {t("pwa.installed")}
+        </span>
+      ) : (
+        <button type="button" className="home-install-button" onClick={handleInstall}>
+          <Download size={15} />
+          <span>{t("pwa.install")}</span>
+        </button>
+      )}
+
+      {installHelpOpen && (
+        <div className="home-install-backdrop" onClick={() => setInstallHelpOpen(false)}>
+          <section
+            className="home-install-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="home-install-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="home-install-dialog-header">
+              <span className="home-install-dialog-icon"><Smartphone size={20} /></span>
+              <h2 id="home-install-dialog-title">{t("pwa.helpTitle")}</h2>
+              <button
+                type="button"
+                className="home-install-dialog-close"
+                onClick={() => setInstallHelpOpen(false)}
+                aria-label={t("app.actions.close")}
+              >
+                <X size={17} />
+              </button>
+            </header>
+            <p className="home-install-dialog-intro">{t("pwa.helpIntro")}</p>
+            <div className="home-install-instructions">
+              <div>
+                <h3>{t("pwa.iphoneTitle")}</h3>
+                <p>{t("pwa.iphoneSteps")}</p>
+              </div>
+              <div>
+                <h3>{t("pwa.androidTitle")}</h3>
+                <p>{t("pwa.androidSteps")}</p>
+              </div>
+              <div>
+                <h3>{t("pwa.desktopTitle")}</h3>
+                <p>{t("pwa.desktopSteps")}</p>
+              </div>
+            </div>
+            <button type="button" className="home-install-dialog-done" onClick={() => setInstallHelpOpen(false)}>
+              {t("app.actions.done")}
+            </button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function getSteamHeaderUrl(game: GameInfo): string | undefined {
@@ -338,6 +450,12 @@ export const HomePage = memo(function HomePage({
   markOwnedInFlightByVariantId = {},
   onPreviousControllerPage,
   onNextControllerPage,
+  sessionStartedAtMs = null,
+  sessionActive = false,
+  sessionGameTitle,
+  isAppInstalled = false,
+  canPromptInstall = false,
+  onInstallApp,
 }: HomePageProps): JSX.Element {
   const { t } = useTranslation();
   const [controllerHeroIndex, setControllerHeroIndex] = useState(0);
@@ -636,6 +754,14 @@ export const HomePage = memo(function HomePage({
 
     return (
       <div className="home-page controller-store-page">
+        <HomeUtilityBar
+          sessionStartedAtMs={sessionStartedAtMs}
+          sessionActive={sessionActive}
+          sessionGameTitle={sessionGameTitle}
+          isAppInstalled={isAppInstalled}
+          canPromptInstall={canPromptInstall}
+          onInstallApp={onInstallApp}
+        />
         {showInitialLoading ? (
           <div className="home-empty-state controller-store-empty">
             <MotionSpinner className="home-spinner" size={54} label={t("common.loading")} />
@@ -832,6 +958,14 @@ export const HomePage = memo(function HomePage({
         style={desktopHeroImageUrl ? { backgroundImage: `url("${desktopHeroImageUrl}")` } : undefined}
       />
       <div className="desktop-home-scroll">
+        <HomeUtilityBar
+          sessionStartedAtMs={sessionStartedAtMs}
+          sessionActive={sessionActive}
+          sessionGameTitle={sessionGameTitle}
+          isAppInstalled={isAppInstalled}
+          canPromptInstall={canPromptInstall}
+          onInstallApp={onInstallApp}
+        />
         <header className="desktop-home-header">
           <div className="desktop-home-heading">
             <h1>{t("home.desktop.title")}</h1>

@@ -150,6 +150,11 @@ const STREAM_WARNING_VISIBILITY_MS = 15 * 1000;
 type AppPage = "home" | "library" | "settings";
 type ExitPromptState = { open: boolean; gameTitle: string };
 
+interface DeferredInstallPrompt extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
 const isMac = navigator.platform.toLowerCase().includes("mac");
 
 const DEFAULT_SHORTCUTS = {
@@ -165,6 +170,53 @@ const DEFAULT_SHORTCUTS = {
 
 export function App(): JSX.Element {
   const { locale, t } = useTranslation();
+
+  const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+
+  useEffect(() => {
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+    const syncInstalledState = (): void => {
+      const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      setIsAppInstalled(displayMode.matches || iosStandalone);
+    };
+    const handleBeforeInstallPrompt = (event: Event): void => {
+      event.preventDefault();
+      setInstallPrompt(event as DeferredInstallPrompt);
+    };
+    const handleAppInstalled = (): void => {
+      setIsAppInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    syncInstalledState();
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    displayMode.addEventListener?.("change", syncInstalledState);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+      displayMode.removeEventListener?.("change", syncInstalledState);
+    };
+  }, []);
+
+  const handleInstallApp = useCallback(async (): Promise<void> => {
+    const prompt = installPrompt;
+    if (!prompt) return;
+
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === "accepted") setIsAppInstalled(true);
+    } catch (error) {
+      console.warn("[PWA] Install prompt failed:", error);
+    } finally {
+      setInstallPrompt(null);
+    }
+  }, [installPrompt]);
+
+
 
   // Navigation / settings / stream state below; auth + catalog come from hooks after deps are ready.
 
@@ -4085,6 +4137,12 @@ export function App(): JSX.Element {
                 markOwnedInFlightByVariantId={markOwnedInFlightByVariantId}
                 onPreviousControllerPage={() => navigateControllerPage(-1)}
                 onNextControllerPage={() => navigateControllerPage(1)}
+                sessionStartedAtMs={sessionStartedAtMs}
+                sessionActive={sessionStartedAtMs !== null && (isStreaming || Boolean(navbarActiveSession))}
+                sessionGameTitle={streamingGame?.title ?? activeSessionGameTitle}
+                isAppInstalled={isAppInstalled}
+                canPromptInstall={installPrompt !== null}
+                onInstallApp={() => { void handleInstallApp(); }}
               />
 </Suspense>
             )}
