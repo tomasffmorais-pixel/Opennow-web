@@ -155,6 +155,10 @@ interface DeferredInstallPrompt extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
+interface NavigatorWithInstall extends Navigator {
+  install?: () => Promise<unknown>;
+}
+
 const isMac = navigator.platform.toLowerCase().includes("mac");
 
 const DEFAULT_SHORTCUTS = {
@@ -203,14 +207,21 @@ export function App(): JSX.Element {
 
   const handleInstallApp = useCallback(async (): Promise<void> => {
     const prompt = installPrompt;
-    if (!prompt) return;
+    const nativeInstall = (navigator as NavigatorWithInstall).install;
 
     try {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice.outcome === "accepted") setIsAppInstalled(true);
+      if (typeof nativeInstall === "function") {
+        // Prefer the newer browser install API when available.
+        await nativeInstall.call(navigator);
+        setIsAppInstalled(true);
+      } else if (prompt) {
+        // Fallback for Chromium browsers that expose beforeinstallprompt.
+        await prompt.prompt();
+        const choice = await prompt.userChoice;
+        if (choice.outcome === "accepted") setIsAppInstalled(true);
+      }
     } catch (error) {
-      console.warn("[PWA] Install prompt failed:", error);
+      console.warn("[PWA] Install request failed:", error);
     } finally {
       setInstallPrompt(null);
     }
@@ -4141,7 +4152,7 @@ export function App(): JSX.Element {
                 sessionActive={sessionStartedAtMs !== null && (isStreaming || Boolean(navbarActiveSession))}
                 sessionGameTitle={streamingGame?.title ?? activeSessionGameTitle}
                 isAppInstalled={isAppInstalled}
-                canPromptInstall={installPrompt !== null}
+                canPromptInstall={installPrompt !== null || typeof (navigator as NavigatorWithInstall).install === "function"}
                 onInstallApp={() => { void handleInstallApp(); }}
               />
 </Suspense>
