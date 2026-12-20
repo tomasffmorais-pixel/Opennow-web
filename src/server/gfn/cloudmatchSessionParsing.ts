@@ -363,7 +363,15 @@ export interface ToSessionInfoOptions {
 export async function toSessionInfo(options: ToSessionInfoOptions): Promise<SessionInfo> {
   const { zone, streamingBaseUrl, payload, clientId, deviceId } = options;
   if (payload.requestStatus.statusCode !== 1) {
-    // Use SessionError for parsing error responses
+    const status = payload.requestStatus;
+    console.warn(
+      "[CloudMatch] Session request rejected: " +
+      `statusCode=${status.statusCode}, ` +
+      `statusDescription=${status.statusDescription ?? "n/a"}, ` +
+      `unifiedErrorCode=${status.unifiedErrorCode ?? "n/a"}, ` +
+      `sessionErrorCode=${payload.session?.errorCode ?? "n/a"}`,
+    );
+    // CloudMatch statusCode is an application code, not an HTTP status.
     const errorJson = JSON.stringify(payload);
     throw SessionError.fromResponse(200, errorJson);
   }

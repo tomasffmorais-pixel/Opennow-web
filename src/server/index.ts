@@ -7,6 +7,7 @@ import { attachSignalingBridge } from "./signalingBridge";
 import { cacheManager } from "./services/cacheManager";
 import { cookieSessionMiddleware } from "./sessionStore";
 import { accessGateMiddleware } from "./accessGate";
+import { getHttpStatusForError, toHttpErrorBody } from "./httpErrors";
 
 const app = express();
 const server = createServer(app);
@@ -59,12 +60,10 @@ if (process.env.NODE_ENV === "production") {
 }
 
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  const status = typeof error === "object" && error && "statusCode" in error && typeof error.statusCode === "number"
-    ? error.statusCode
-    : 500;
-  const message = error instanceof Error ? error.message : "Unexpected server error.";
+  const status = getHttpStatusForError(error);
+  const payload = toHttpErrorBody(error);
   if (status >= 500) console.error("[Server]", error);
-  response.status(status).json({ error: message });
+  response.status(status).json(payload);
 });
 
 await cacheManager.initialize();

@@ -7,6 +7,8 @@ export interface RuntimeSnapshot {
   updatedAt: number;
   streamStatus: StreamStatus;
   sessionId: string | null;
+  /** Timestamp when the current Cloud session first produced video frames. */
+  sessionStartedAtMs?: number | null;
   sessionAppId: number | null;
   streamingGameId: string | null;
   streamingStore: string | null;
@@ -38,6 +40,12 @@ export function loadRuntimeSnapshot(): RuntimeSnapshot | null {
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
       streamStatus: (typeof parsed.streamStatus === "string" ? parsed.streamStatus : "idle") as StreamStatus,
       sessionId: typeof parsed.sessionId === "string" ? parsed.sessionId : null,
+      sessionStartedAtMs:
+        typeof parsed.sessionStartedAtMs === "number" &&
+        Number.isFinite(parsed.sessionStartedAtMs) &&
+        parsed.sessionStartedAtMs > 0
+          ? Math.trunc(parsed.sessionStartedAtMs)
+          : null,
       sessionAppId: typeof parsed.sessionAppId === "number" ? parsed.sessionAppId : null,
       streamingGameId: typeof parsed.streamingGameId === "string" ? parsed.streamingGameId : null,
       streamingStore: typeof parsed.streamingStore === "string" ? parsed.streamingStore : null,
