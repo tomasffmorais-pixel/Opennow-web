@@ -101,6 +101,21 @@ export function cacheNetworkTestSessionId(
   });
 }
 
+export function buildNetworkTestSessionRequestBody(settings: StreamSettings) {
+  const { width, height } = parseResolution(settings.resolution);
+  return {
+    netTestRequestData: {
+      // The GFN CloudMatch wire platform is Windows; WebRTC is selected separately.
+      clientPlatformName: "windows",
+      netTestProfile: {
+        widthInPixels: width,
+        heightInPixels: height,
+        framesPerSecond: settings.fps,
+      },
+    },
+  };
+}
+
 export async function createNetworkTestSession(input: {
   base: string;
   token: string;
@@ -114,17 +129,7 @@ export async function createNetworkTestSession(input: {
     return cached;
   }
 
-  const { width, height } = parseResolution(input.settings.resolution);
-  const body = {
-    netTestRequestData: {
-      clientPlatformName: "browser",
-      netTestProfile: {
-        widthInPixels: width,
-        heightInPixels: height,
-        framesPerSecond: input.settings.fps,
-      },
-    },
-  };
+  const body = buildNetworkTestSessionRequestBody(input.settings);
 
   try {
     const response = await fetchCloudMatch(`${input.base}/v2/nettestsession`, {
@@ -220,7 +225,7 @@ export function buildSessionRequestBody(
       clientVersion: "30.0",
       sdkVersion: "1.0",
       streamerVersion: 1,
-      clientPlatformName: "browser",
+      clientPlatformName: "windows",
       clientRequestMonitorSettings: [
         {
           monitorId: 0,
@@ -302,7 +307,7 @@ export function buildClaimRequestBody(
       clientVersion: "30.0",
       deviceHashId: deviceId,
       internalTitle: null,
-      clientPlatformName: "browser",
+      clientPlatformName: "windows",
       metaData: [
         { key: "SubSessionId", value: subSessionId },
         { key: "wssignaling", value: "1" },
