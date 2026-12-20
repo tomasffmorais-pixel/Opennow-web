@@ -27,7 +27,7 @@ export interface WebAuthSessionSnapshot {
 
 export interface BrowserSession {
   provider: LoginProvider;
-  user: AuthSession["user"];
+  user: Omit<AuthSession["user"], "age">;
 }
 
 export interface BrowserChallenge {
@@ -151,7 +151,10 @@ export class WebAuthSession {
   }
 
   publicSession(): BrowserSession | null {
-    return this.auth ? { provider: this.auth.provider, user: this.auth.user } : null;
+    if (!this.auth) return null;
+    const { age, ...user } = this.auth.user;
+    void age;
+    return { provider: this.auth.provider, user };
   }
 
   async startDeviceLogin(providerIdpId?: string): Promise<BrowserChallenge> {
