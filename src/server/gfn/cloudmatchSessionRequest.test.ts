@@ -50,7 +50,7 @@ describe("CloudMatch browser WebRTC session requests", () => {
       };
     };
 
-    expect(body.sessionRequestData.clientPlatformName).toBe("browser");
+    expect(body.sessionRequestData.clientPlatformName).toBe("windows");
     expect(body.sessionRequestData.metaData).toContainEqual({
       key: "GSStreamerType",
       value: "WebRTC",
