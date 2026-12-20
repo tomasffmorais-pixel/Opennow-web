@@ -11,10 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: platformio/action@v1
+      - uses: actions/setup-python@v5
         with:
-          command: run
-          workdir: phonelink/firmware
+          python-version: "3.x"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Compile ESP32-S3 firmware
+        run: pio run -d phonelink/firmware
       - uses: actions/upload-artifact@v4
         with:
           name: phonelink-esp32-s3-firmware
