@@ -1,22 +1,209 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101014" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/opennow-icon-192.png" />
-    <meta name="description" content="Play your GeForce NOW library from the browser with OpenNOW." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="icon" href="/opennow-logo-mark.png" />
-    <title>OpenNOW</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/client/main.tsx"></script>
-  </body>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="PlayNOW — descobre experiências Roblox e abre-as no navegador através do Web Play oficial.">
+  <title>PlayNOW — Roblox no teu navegador</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%237c5cff'/%3E%3Cpath d='M23 17h17a13 13 0 0 1 0 26H32v8H23V17zm9 9v8h8a4 4 0 0 0 0-8h-8z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#inicio" aria-label="PlayNOW — início">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="12" fill="url(#brandGradient)"/>
+            <path d="M13 10.5h9.5a7.5 7.5 0 0 1 0 15H19v5h-6V10.5Zm6 5.5v4h3.5a2 2 0 0 0 0-4H19Z" fill="white"/>
+            <defs><linearGradient id="brandGradient" x1="4" y1="3" x2="37" y2="39"><stop stop-color="#9B7BFF"/><stop offset="1" stop-color="#5B43E8"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-name">PLAY<span>NOW</span></span>
+      </a>
+
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
+        <a class="nav-link active" href="#inicio">Início</a>
+        <a class="nav-link" href="#explorar">Explorar</a>
+        <a class="nav-link" href="#favoritos">Favoritos</a>
+        <a class="nav-link" href="#como-funciona">Como funciona</a>
+      </nav>
+
+      <a class="button button-outline header-cta" href="https://www.roblox.com/discover" target="_blank" rel="noopener noreferrer">
+        <span>Roblox oficial</span><span class="external-icon" aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section-wrap" id="inicio">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span> PORTAL DE EXPERIÊNCIAS ROBLOX</div>
+        <h1>O teu próximo<br><span class="gradient-text">jogo começa aqui.</span></h1>
+        <p class="hero-description">Descobre experiências, guarda as tuas favoritas e abre tudo num instante. Com o Web Play ativo, podes jogar diretamente no Chrome.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#explorar">Explorar jogos <span aria-hidden="true">→</span></a>
+          <a class="button button-soft" href="#como-funciona">Como funciona</a>
+        </div>
+        <div class="hero-proof">
+          <span class="proof-icon">✦</span>
+          <span>Sem palavra-passe no PlayNOW. A sessão fica sempre na Roblox.</span>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-label="Pré-visualização do catálogo PlayNOW">
+        <div class="orbit orbit-a"></div>
+        <div class="orbit orbit-b"></div>
+        <div class="hero-glow"></div>
+        <div class="browser-card">
+          <div class="browser-top">
+            <div class="browser-dots"><i></i><i></i><i></i></div>
+            <div class="browser-address"><span class="lock">⌑</span> playnow.games</div>
+            <div class="browser-menu">•••</div>
+          </div>
+          <div class="browser-content">
+            <div class="browser-greeting">
+              <span class="mini-label">A TUA PRÓXIMA AVENTURA</span>
+              <strong>O que vamos<br>jogar hoje?</strong>
+            </div>
+            <div class="mini-game-row">
+              <div class="mini-game mini-city"><span>🏡</span><b>Brookhaven</b><small>Roleplay</small></div>
+              <div class="mini-game mini-pets"><span>🐾</span><b>Adopt Me!</b><small>Social</small></div>
+              <div class="mini-game mini-fruit"><span>🍍</span><b>Blox Fruits</b><small>Aventura</small></div>
+            </div>
+            <div class="browser-bottom"><span class="browser-check">✓</span> Pronto para descobrir <span class="browser-spark">✦</span></div>
+          </div>
+        </div>
+        <div class="floating-chip chip-top"><span>✦</span> Descobre algo novo</div>
+        <div class="floating-chip chip-bottom"><span class="chip-dot"></span> Os teus favoritos, num só lugar</div>
+      </div>
+    </section>
+
+    <section class="quick-launch section-wrap" aria-labelledby="quick-title">
+      <div class="quick-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="quick-copy">
+        <h2 id="quick-title">Já sabes o que queres jogar?</h2>
+        <p>Cola um link, escreve um ID ou pesquisa o nome de uma experiência.</p>
+      </div>
+      <form class="quick-form" id="quickLaunchForm">
+        <label class="sr-only" for="quickInput">Link, ID ou nome do jogo Roblox</label>
+        <input id="quickInput" name="game" type="text" autocomplete="off" placeholder="Link Roblox, ID ou nome..." required>
+        <button class="button button-primary quick-submit" type="submit">Abrir jogo <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+
+    <section class="catalog section-wrap" id="explorar">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow eyebrow-muted">ESCOLHE A TUA AVENTURA</div>
+          <h2>Descobre jogos <span class="gradient-text">incríveis.</span></h2>
+          <p>Uma pequena seleção para começares. Há muito mais para explorar na Roblox.</p>
+        </div>
+        <a class="text-link" href="https://www.roblox.com/discover" target="_blank" rel="noopener noreferrer">Ver catálogo Roblox <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <div class="catalog-toolbar">
+        <div class="filter-list" role="group" aria-label="Filtrar por categoria">
+          <button class="filter-chip selected" type="button" data-filter="all">Todos</button>
+          <button class="filter-chip" type="button" data-filter="roleplay">Roleplay</button>
+          <button class="filter-chip" type="button" data-filter="social">Social</button>
+          <button class="filter-chip" type="button" data-filter="adventure">Aventura</button>
+        </div>
+        <div class="catalog-tools">
+          <label class="catalog-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="catalogSearch" type="search" placeholder="Pesquisar..." aria-label="Pesquisar jogos">
+          </label>
+          <button class="favorites-toggle" id="favoritesToggle" type="button" aria-pressed="false">
+            <span aria-hidden="true">♡</span> Favoritos <span class="favorite-count" id="favoriteCount">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="catalog-status" id="catalogStatus" aria-live="polite">A carregar experiências...</div>
+      <div class="game-grid" id="gameGrid"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <span class="empty-icon">✦</span>
+        <h3>Não encontrámos jogos aqui.</h3>
+        <p>Experimenta outra pesquisa ou abre a descoberta oficial da Roblox.</p>
+        <a class="button button-soft" href="https://www.roblox.com/discover" target="_blank" rel="noopener noreferrer">Pesquisar na Roblox ↗</a>
+      </div>
+      <div class="catalog-footnote">Os jogos pertencem aos respetivos criadores. O PlayNOW é um portal independente.</div>
+    </section>
+
+    <section class="how-section section-wrap" id="como-funciona">
+      <div class="section-heading centered-heading">
+        <div class="eyebrow eyebrow-muted">FÁCIL DE COMEÇAR</div>
+        <h2>Três passos. <span class="gradient-text">E estás a jogar.</span></h2>
+        <p>O PlayNOW ajuda-te a encontrar o jogo. A Roblox trata do acesso e da sessão.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-number">01</div>
+          <div class="step-icon step-purple">⌕</div>
+          <h3>Escolhe uma experiência</h3>
+          <p>Explora a seleção ou cola o link/ID de qualquer jogo Roblox.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-number">02</div>
+          <div class="step-icon step-blue">↗</div>
+          <h3>Abre a página oficial</h3>
+          <p>O jogo abre na Roblox. Inicia sessão apenas no site ou app oficial.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-number">03</div>
+          <div class="step-icon step-green">▶</div>
+          <h3>Carrega em “Jogar no navegador”</h3>
+          <p>Quando o Web Play estiver disponível na tua conta, escolhe essa opção e joga no Chrome.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="compat-section section-wrap" aria-labelledby="compat-title">
+      <div class="compat-card">
+        <div class="compat-copy">
+          <div class="eyebrow"><span class="live-dot"></span> WEB PLAY — VERSÃO BETA</div>
+          <h2 id="compat-title">Jogar no browser?<br><span class="gradient-text">Sim, é possível.</span></h2>
+          <p>A Roblox está a disponibilizar gradualmente o Web Play. O acesso depende da tua conta, do dispositivo e do jogo.</p>
+          <a class="button button-primary" href="https://www.roblox.com/games/4924922222/Brookhaven-RP" target="_blank" rel="noopener noreferrer">Experimentar um jogo <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="compat-details">
+          <div class="compat-row"><span class="compat-symbol good">✓</span><div><strong>Chrome no Windows e Mac</strong><small>Com os requisitos mínimos da Roblox.</small></div></div>
+          <div class="compat-row"><span class="compat-symbol good">✓</span><div><strong>Chrome no Android</strong><small>Em dispositivos compatíveis.</small></div></div>
+          <div class="compat-row"><span class="compat-symbol wait">…</span><div><strong>iPhone e iPad</strong><small>Web Play ainda não está disponível.</small></div></div>
+          <div class="compat-note">Tens de ter sessão iniciada na Roblox e acesso ao Web Play. A opção “Jogar no navegador” pode ainda não aparecer na tua conta.</div>
+          <a class="help-link" href="https://en.help.roblox.com/hc/pt/articles/56268653893524-Play-Roblox-in-Your-Web-Browser-Web-Play-Beta" target="_blank" rel="noopener noreferrer">Consultar requisitos oficiais da Roblox ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand footer-brand" href="#inicio">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><rect x="2" y="2" width="36" height="36" rx="12" fill="url(#footerGradient)"/><path d="M13 10.5h9.5a7.5 7.5 0 0 1 0 15H19v5h-6V10.5Zm6 5.5v4h3.5a2 2 0 0 0 0-4H19Z" fill="white"/><defs><linearGradient id="footerGradient" x1="4" y1="3" x2="37" y2="39"><stop stop-color="#9B7BFF"/><stop offset="1" stop-color="#5B43E8"/></linearGradient></defs></svg></span>
+        <span class="brand-name">PLAY<span>NOW</span></span>
+      </a>
+      <p>Um portal independente para descobrires experiências Roblox.</p>
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> PlayNOW</span>
+        <span>Não afiliado, patrocinado ou aprovado pela Roblox Corporation.</span>
+        <a href="https://www.roblox.com/info/terms" target="_blank" rel="noopener noreferrer">Termos da Roblox ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
 </html>

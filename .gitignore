@@ -1,8 +1,0 @@
-node_modules/
-dist/
-dist-server/
-.opennow-data/
-.env
-.env.*
-!.env.example
-npm-debug.log*
