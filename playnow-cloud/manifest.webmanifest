@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "PlayNOW — Roblox",
+  "short_name": "PlayNOW",
+  "description": "Descobre experiências Roblox, guarda favoritos e acompanha o tempo de sessão.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b0f1b",
+  "theme_color": "#101426",
+  "icons": [
+    {
+      "src": "/playnow-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

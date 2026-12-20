@@ -1,31 +1,32 @@
-# PlayNOW — Local Browser Play
+# PlayNOW
 
-PlayNOW is an independent discovery/launcher site. It uses the official Roblox Web Play feature where that feature is available.
+Portal independente para descobrir experiências Roblox. Inclui pesquisa, biblioteca simples, favoritos guardados localmente, histórico recente, cronómetro manual de sessão e instalação como PWA.
 
-## How it works
+## Como funciona
 
-1. User enters an experience URL, ID, or name.
-2. PlayNOW opens the official Roblox experience page or official discovery search.
-3. User signs in only at Roblox and selects **Play in browser** if Roblox offers that option.
-4. Roblox runs the experience locally in the user's supported browser/device, using that device's CPU/GPU and memory.
+- As ligações de experiências abrem em https://www.roblox.com.
+- A autenticação acontece apenas na Roblox. O PlayNOW não recolhe palavras-passe, cookies ou tokens.
+- Quando a conta e o dispositivo são elegíveis, a Roblox pode disponibilizar a opção Web Play na página da experiência.
+- O cronómetro é local e manual: começa quando o utilizador abre um jogo pelo PlayNOW e só termina quando carrega em «Terminar sessão». Não deteta o estado real do jogo.
+- Favoritos, histórico recente e cronómetro ativo ficam guardados no armazenamento local do navegador.
+- A PWA guarda a interface principal para abrir o PlayNOW offline; abrir experiências Roblox requer ligação à internet.
 
-PlayNOW does not stream the game from a remote GPU. The user's GPU is used locally by Roblox Web Play, not by a custom Roblox engine embedded in this site.
+## Requisitos do Roblox Web Play
 
-## Current Roblox Web Play support
+A documentação oficial indica Google Chrome atualizado em Windows, Mac e Android, com disponibilização gradual e requisitos específicos do dispositivo e da conta. iPhone/iPad ainda não estão suportados pelo Web Play.
 
-Roblox's beta documentation currently lists Google Chrome on Windows, Mac, and Android. Access is gradually rolled out to eligible accounts. iPhone/iPad are not currently supported. The account, region, age restrictions, browser, device and experience must all be eligible. See the official requirements:
-https://en.help.roblox.com/hc/en-gb/articles/56268653893524-Play-Roblox-in-Your-Web-Browser-Web-Play-Beta
+https://en.help.roblox.com/hc/en-us/articles/56268653893524-Play-Roblox-in-Your-Web-Browser-Web-Play-Beta
 
-## Privacy
+## Privacidade e limites
 
-- PlayNOW does not ask for or collect Roblox passwords, cookies or access tokens.
-- Login happens only on Roblox's official site.
-- PlayNOW cannot force-enable Web Play for an account or bypass Roblox restrictions.
-- The experience opens on Roblox; it is not embedded in the PlayNOW page.
+- Nunca pedir a palavra-passe Roblox no PlayNOW.
+- Não incorporar nem modificar o cliente Roblox.
+- O Web Play não pode ser forçado nem desbloqueado pelo PlayNOW.
+- Este site não é um serviço de cloud gaming; a execução, quando disponível, é feita pela Roblox no dispositivo do utilizador.
 
 ## Build
 
-- `npm run check`
-- `npm run build`
+- npm run check
+- npm run build
 
-The build output is written to `dist/`.
+O resultado da build é escrito em dist/.
