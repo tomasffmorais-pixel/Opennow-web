@@ -57,6 +57,7 @@ bool lastRun = false;
 unsigned long lastStatusAt = 0;
 unsigned long lastInputAt = 0;
 bool connectedToServer = false;
+bool hasActiveInput = false;
 
 int16_t clampAxis(int value) {
   return (int16_t)constrain(value, -32767, 32767);
@@ -177,6 +178,7 @@ void handleWebSocketEvent(WStype_t type, uint8_t* payload, size_t length) {
     updateButton(BUTTON_3, secondary, lastSecondary);
     updateButton(BUTTON_4, run, lastRun);
     lastInputAt = millis();
+    hasActiveInput = (x != 0 || y != 0 || rightX != 0 || rightY != 0 || jump || primary || secondary || run);
   }
 }
 
@@ -224,13 +226,14 @@ void loop() {
     lastStatusAt = millis();
   }
 
-  if (millis() - lastInputAt > 350) {
+  if (hasActiveInput && millis() - lastInputAt > 350) {
     bleGamepad.setLeftThumb(0, 0);
     bleGamepad.setRightThumb(0, 0);
     updateButton(BUTTON_1, false, lastJump);
     updateButton(BUTTON_2, false, lastPrimary);
     updateButton(BUTTON_3, false, lastSecondary);
     updateButton(BUTTON_4, false, lastRun);
+    hasActiveInput = false;
   }
   delay(1);
 }
