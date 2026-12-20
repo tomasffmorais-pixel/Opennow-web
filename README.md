@@ -15,6 +15,12 @@ The client UI is the official OpenNOW renderer copied from `OpenNOW/opennow-stab
 - NVIDIA signaling is relayed through an ownership-checked same-origin WebSocket.
 - Electron updates, native streaming, local media recording, Discord RPC, and desktop window controls are not part of the web app.
 
+## Session timing
+
+- The active streaming view shows a fixed, non-interactive elapsed-session timer.
+- OpenNOW applies a two-hour total session cap. On the Free tier, after the first hour it ends the current stream and requests a new session through NVIDIA's normal queue; NVIDIA controls the actual queue position and any additional waiting time.
+- Other tiers are also capped at two hours by OpenNOW.
+
 ## Development
 
 Requires Node.js 22 or newer.
