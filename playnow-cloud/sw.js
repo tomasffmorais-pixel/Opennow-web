@@ -1,4 +1,4 @@
-const CACHE_NAME = "playnow-shell-v2";
+const CACHE_NAME = "playnow-shell-v3";
 const SHELL_FILES = [
   "/",
   "/index.html",
@@ -38,10 +38,11 @@ self.addEventListener("fetch", function (event) {
   if (request.mode === "navigate") {
     event.respondWith((async function () {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response.ok && response.type === "basic") {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("/", response.clone());
+          await cache.put("/index.html", response.clone());
         }
         return response;
       } catch {
@@ -57,15 +58,16 @@ self.addEventListener("fetch", function (event) {
 
   if (SHELL_FILES.includes(url.pathname)) {
     event.respondWith((async function () {
-      const cached = await caches.match(request);
-      const network = fetch(request).then(async function (response) {
+      try {
+        const response = await fetch(request, { cache: "no-store" });
         if (response.ok && response.type === "basic") {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
         }
         return response;
-      }).catch(function () { return null; });
-      return cached || (await network) || new Response("", { status: 503 });
+      } catch {
+        return (await caches.match(request)) || new Response("", { status: 503 });
+      }
     })());
   }
 });
