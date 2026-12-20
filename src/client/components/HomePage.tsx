@@ -450,6 +450,12 @@ export const HomePage = memo(function HomePage({
   markOwnedInFlightByVariantId = {},
   onPreviousControllerPage,
   onNextControllerPage,
+  sessionStartedAtMs = null,
+  sessionActive = false,
+  sessionGameTitle,
+  isAppInstalled = false,
+  canPromptInstall = false,
+  onInstallApp,
 }: HomePageProps): JSX.Element {
   const { t } = useTranslation();
   const [controllerHeroIndex, setControllerHeroIndex] = useState(0);
