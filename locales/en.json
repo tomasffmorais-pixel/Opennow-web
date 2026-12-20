@@ -197,7 +197,8 @@
       "emptyLibrary": "Your library is empty. Browse the catalogue to find a game.",
       "featuredSlides": "Featured games",
       "showFeatured": "Show {{title}}"
-    }
+    },
+    "sessionActive": "Active session"
   },
   "library": {
     "title": "My Library",
@@ -934,5 +935,17 @@
     "viewOnGitHub": "View full release on GitHub",
     "unavailable": "Release notes couldn't be loaded right now.",
     "settingsLink": "What's new"
+  },
+  "pwa": {
+    "install": "Install OpenNOW",
+    "installed": "OpenNOW installed",
+    "helpTitle": "Add OpenNOW to your device",
+    "helpIntro": "Your browser has not offered automatic installation. Use the instructions for your device:",
+    "iphoneTitle": "iPhone or iPad",
+    "iphoneSteps": "Open this page in Safari, tap Share, then choose Add to Home Screen.",
+    "androidTitle": "Android phone or tablet",
+    "androidSteps": "Open your browser menu (⋮), then choose Install app or Add to Home screen.",
+    "desktopTitle": "Windows, macOS or Linux",
+    "desktopSteps": "In Chrome or Edge, select the install icon in the address bar, or choose Install OpenNOW from the browser menu."
   }
 }
