@@ -1,0 +1,23 @@
+name: Build PhoneLink ESP32-S3 firmware
+on:
+  push:
+    branches: [phonelink-bridge]
+    paths:
+      - "phonelink/firmware/**"
+      - ".github/workflows/phonelink-firmware.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: platformio/action@v1
+        with:
+          command: run
+          workdir: phonelink/firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonelink-esp32-s3-firmware
+          path: phonelink/firmware/.pio/build/esp32-s3-devkitc-1/firmware.bin
+          if-no-files-found: error
+          retention-days: 14
