@@ -203,15 +203,15 @@ function openExternal(url) {
 
 function resolveSearchTarget(value) {
   const input = value.trim();
-  if (/^\\d{1,20}$/.test(input)) {
+  if (/^\d{1,20}$/.test(input)) {
     return "https://www.roblox.com/games/" + input;
   }
 
-  const looksLikeUrl = /^https?:\\/\\//i.test(input) || /^(www\\.)?roblox\\.com\\//i.test(input);
+  const looksLikeUrl = /^https?:\/\//i.test(input) || /^(www\.)?roblox\.com\//i.test(input);
   if (looksLikeUrl) {
     let url;
     try {
-      url = new URL(/^https?:\\/\\//i.test(input) ? input : "https://" + input);
+      url = new URL(/^https?:\/\//i.test(input) ? input : "https://" + input);
     } catch {
       throw new Error("A ligação não parece válida.");
     }
@@ -219,7 +219,7 @@ function resolveSearchTarget(value) {
     if (url.protocol !== "https:" || !allowedHosts.includes(url.hostname.toLowerCase())) {
       throw new Error("Por segurança, só aceitamos ligações HTTPS do domínio roblox.com.");
     }
-    const gameMatch = url.pathname.match(/\\/games\\/(\\d{1,20})/i);
+    const gameMatch = url.pathname.match(/\/games\/(\d{1,20})/i);
     if (gameMatch) return "https://www.roblox.com/games/" + gameMatch[1];
     return url.href;
   }
@@ -302,7 +302,7 @@ function describeDeviceSupport() {
   const android = /Android/i.test(ua);
   const windows = /Windows/i.test(ua);
   const mac = /Macintosh|Mac OS X/i.test(ua) && !ios;
-  const chrome = /Chrome\\//i.test(ua) && !/Edg\\//i.test(ua) && !/OPR\\//i.test(ua);
+  const chrome = /Chrome\//i.test(ua) && !/Edg\//i.test(ua) && !/OPR\//i.test(ua);
   const title = document.getElementById("deviceStatusTitle");
   const text = document.getElementById("deviceStatusText");
 
