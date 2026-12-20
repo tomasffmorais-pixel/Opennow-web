@@ -3966,6 +3966,35 @@ export function App(): JSX.Element {
         : toLoadingStatus(streamStatus);
     return (
       <>
+        {streamStatus === "streaming" && sessionStartedAtMs !== null && (
+          <div
+            role="timer"
+            aria-label={`Tempo de sessão: ${Math.floor(sessionElapsedSeconds / 3600)} horas, ${Math.floor((sessionElapsedSeconds % 3600) / 60)} minutos e ${sessionElapsedSeconds % 60} segundos`}
+            style={{
+              position: "fixed",
+              top: "14px",
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 10000,
+              pointerEvents: "none",
+              userSelect: "none",
+              padding: "8px 14px",
+              borderRadius: "999px",
+              background: "rgba(10, 14, 22, 0.82)",
+              border: "1px solid rgba(255, 255, 255, 0.18)",
+              color: "#fff",
+              fontSize: "13px",
+              fontWeight: 700,
+              fontVariantNumeric: "tabular-nums",
+              letterSpacing: "0.04em",
+              boxShadow: "0 4px 18px rgba(0, 0, 0, 0.24)",
+              backdropFilter: "blur(10px)",
+              WebkitBackdropFilter: "blur(10px)",
+            }}
+          >
+            SESSÃO {String(Math.floor(sessionElapsedSeconds / 3600)).padStart(2, "0")}:{String(Math.floor((sessionElapsedSeconds % 3600) / 60)).padStart(2, "0")}:{String(sessionElapsedSeconds % 60).padStart(2, "0")}
+          </div>
+        )}
         {hasActiveStreamView && (
           <StreamView
             videoRef={videoRef}
