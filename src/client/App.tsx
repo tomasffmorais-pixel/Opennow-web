@@ -282,10 +282,16 @@ export function App(): JSX.Element {
   const [directLaunchConsoleMode, setDirectLaunchConsoleMode] = useState(false);
   const [queueModalGame, setQueueModalGame] = useState<GameInfo | null>(null);
   const [queueModalData, setQueueModalData] = useState<PrintedWasteQueueData | null>(null);
-  const [sessionStartedAtMs, setSessionStartedAtMs] = useState<number | null>(null);
+  const [sessionStartedAtMs, setSessionStartedAtMs] = useState<number | null>(() => {
+    const snapshot = loadRuntimeSnapshot();
+    return snapshot?.streamStatus !== "idle" && snapshot?.sessionId
+      ? snapshot.sessionStartedAtMs ?? null
+      : null;
+  });
   const [remoteStreamWarning, setRemoteStreamWarning] = useState<StreamWarningState | null>(null);
   const [localSessionTimerWarning, setLocalSessionTimerWarning] = useState<LocalSessionTimerWarningState | null>(null);
   const previousFreeTierRemainingSecondsRef = useRef<number | null>(null);
+  const sessionLimitStopTriggeredRef = useRef(false);
 
   const { playtime, startSession: startPlaytimeSession, endSession: endPlaytimeSession } = usePlaytime();
   const sessionElapsedSeconds = useElapsedSeconds(sessionStartedAtMs, streamStatus === "streaming");
@@ -654,6 +660,7 @@ export function App(): JSX.Element {
     setStreamStatus("idle");
     setQueuePosition(undefined);
     setSessionStartedAtMs(null);
+    sessionLimitStopTriggeredRef.current = false;
     setRemoteStreamWarning(null);
     setLocalSessionTimerWarning(null);
     resetStatsOverlayToPreference();
@@ -886,6 +893,7 @@ export function App(): JSX.Element {
       updatedAt: Date.now(),
       streamStatus,
       sessionId: session?.sessionId ?? navbarActiveSession?.sessionId ?? null,
+      sessionStartedAtMs,
       sessionAppId:
         (Number.isFinite(signalingRecoveryRef.current.appId ?? NaN) ? signalingRecoveryRef.current.appId : null) ??
         (navbarActiveSession ? navbarActiveSession.appId : null),
@@ -920,7 +928,7 @@ export function App(): JSX.Element {
 
     runtimeSnapshotRef.current = snapshot;
     saveRuntimeSnapshot(snapshot);
-  }, [navbarActiveSession, session, streamStatus, streamingGame?.id, streamingStore]);
+  }, [navbarActiveSession, session, sessionStartedAtMs, streamStatus, streamingGame?.id, streamingStore]);
 
   const persistRuntimeSnapshotNow = useCallback((): void => {
     const latestSession = sessionRef.current;
@@ -938,6 +946,7 @@ export function App(): JSX.Element {
       updatedAt: Date.now(),
       streamStatus: streamStatusRef.current,
       sessionId: latestSession?.sessionId ?? latestNavbarSession?.sessionId ?? null,
+      sessionStartedAtMs,
       sessionAppId:
         (Number.isFinite(signalingRecoveryRef.current.appId ?? NaN) ? signalingRecoveryRef.current.appId : null) ??
         (latestNavbarSession ? latestNavbarSession.appId : null),
@@ -972,7 +981,7 @@ export function App(): JSX.Element {
 
     runtimeSnapshotRef.current = snapshot;
     saveRuntimeSnapshot(snapshot);
-  }, [navbarActiveSession, streamingGame?.id, streamingStore]);
+  }, [navbarActiveSession, sessionStartedAtMs, streamingGame?.id, streamingStore]);
 
   useEffect(() => {
     const onBeforeUnload = (): void => {
@@ -3439,39 +3448,66 @@ export function App(): JSX.Element {
     t,
   ]);
 
-  // Stop stream handler
+  // Stop stream handler. Local playback is always torn down, even if NVIDIA's
+  // stop endpoint is temporarily unavailable.
   const handleStopStream = useCallback(async () => {
-    try {
-      resolveExitPrompt(false);
-      const status = streamStatusRef.current;
-      if (status !== "idle" && status !== "streaming") {
-        launchAbortRef.current = true;
-      }
-      markExplicitSignalingShutdown();
-      await disconnectSignalingControlled();
-
-      const current = sessionRef.current;
-      if (current) {
-        await stopSessionByTarget({
-          streamingBaseUrl: current.streamingBaseUrl,
-          serverIp: current.serverIp,
-          zone: current.zone,
-          sessionId: current.sessionId,
-          clientId: current.clientId,
-          deviceId: current.deviceId,
-        });
-      }
-
-      clientRef.current?.dispose();
-      clientRef.current = null;
-      setNavbarActiveSession(null);
-      if (streamingGame) endPlaytimeSession(streamingGame.id);
-      resetLaunchRuntime();
-      void refreshNavbarActiveSession();
-    } catch (error) {
-      console.error("Stop failed:", error);
+    resolveExitPrompt(false);
+    const status = streamStatusRef.current;
+    if (status !== "idle" && status !== "streaming") {
+      launchAbortRef.current = true;
     }
+    markExplicitSignalingShutdown();
+
+    const current = sessionRef.current;
+    try {
+      await disconnectSignalingControlled();
+    } catch (error) {
+      console.warn("Signaling disconnect failed; continuing local shutdown:", error);
+    }
+
+    const remoteStop = current
+      ? stopSessionByTarget({
+        streamingBaseUrl: current.streamingBaseUrl,
+        serverIp: current.serverIp,
+        zone: current.zone,
+        sessionId: current.sessionId,
+        clientId: current.clientId,
+        deviceId: current.deviceId,
+      }).catch((error) => {
+        console.error("Remote session stop failed:", error);
+        return false;
+      })
+      : Promise.resolve(false);
+
+    try {
+      clientRef.current?.dispose();
+    } catch (error) {
+      console.warn("Stream client disposal failed:", error);
+    }
+    clientRef.current = null;
+    setNavbarActiveSession(null);
+    if (streamingGame) endPlaytimeSession(streamingGame.id);
+    resetLaunchRuntime();
+
+    await remoteStop;
+    void refreshNavbarActiveSession();
   }, [endPlaytimeSession, markExplicitSignalingShutdown, refreshNavbarActiveSession, resetLaunchRuntime, resolveExitPrompt, stopSessionByTarget, streamingGame]);
+
+  // Enforce OpenNOW's per-session cap for every plan; the GFN limit is applied
+  // first by getSessionLimitSecondsForTier, then capped at 60 minutes.
+  useEffect(() => {
+    if (!isStreaming || sessionStartedAtMs === null) {
+      sessionLimitStopTriggeredRef.current = false;
+      return;
+    }
+    if (sessionTimeRemainingSeconds === null || sessionTimeRemainingSeconds > 0 || sessionLimitStopTriggeredRef.current) {
+      return;
+    }
+
+    sessionLimitStopTriggeredRef.current = true;
+    console.info("[OpenNOW] 60-minute session limit reached; ending the stream.");
+    void handleStopStream();
+  }, [handleStopStream, isStreaming, sessionStartedAtMs, sessionTimeRemainingSeconds]);
 
   const handleDismissLaunchError = useCallback(async () => {
     markExplicitSignalingShutdown();
