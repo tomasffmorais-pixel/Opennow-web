@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SessionCreateRequest, StreamSettings } from "@shared/gfn";
-import { buildClaimRequestBody, buildSessionRequestBody } from "./cloudmatchSessionRequest";
+import { buildClaimRequestBody, buildNetworkTestSessionRequestBody, buildSessionRequestBody } from "./cloudmatchSessionRequest";
 
 const settings = {
   resolution: "1920x1080",
@@ -16,7 +16,17 @@ const settings = {
 } as StreamSettings;
 
 describe("CloudMatch browser WebRTC session requests", () => {
-  it("creates new sessions with the browser platform and WebRTC metadata", () => {
+  it("uses the Windows CloudMatch platform for network-test sessions", () => {
+    const body = buildNetworkTestSessionRequestBody(settings);
+    expect(body.netTestRequestData.clientPlatformName).toBe("windows");
+    expect(body.netTestRequestData.netTestProfile).toEqual({
+      widthInPixels: 1920,
+      heightInPixels: 1080,
+      framesPerSecond: 60,
+    });
+  });
+
+  it("creates new sessions with the Windows CloudMatch platform and WebRTC metadata", () => {
     const input = {
       appId: "12345",
       internalTitle: "Fortnite",
@@ -25,14 +35,14 @@ describe("CloudMatch browser WebRTC session requests", () => {
     } as SessionCreateRequest;
     const body = buildSessionRequestBody(input, "fixture-device-id");
 
-    expect(body.sessionRequestData.clientPlatformName).toBe("browser");
+    expect(body.sessionRequestData.clientPlatformName).toBe("windows");
     expect(body.sessionRequestData.metaData).toContainEqual({
       key: "GSStreamerType",
       value: "WebRTC",
     });
   });
 
-  it("resumes sessions with the browser platform and WebRTC metadata", () => {
+  it("resumes sessions with the Windows CloudMatch platform and WebRTC metadata", () => {
     const body = buildClaimRequestBody("fixture-session", "12345", settings, 1, false) as {
       sessionRequestData: {
         clientPlatformName: string;
