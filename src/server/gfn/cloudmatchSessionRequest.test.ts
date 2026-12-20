@@ -32,10 +32,12 @@ describe("CloudMatch browser WebRTC session requests", () => {
       internalTitle: "Fortnite",
       zone: "prod",
       settings,
-    } as SessionCreateRequest;
+      userAge: 16,
+    } as SessionCreateRequest & { userAge: number };
     const body = buildSessionRequestBody(input, "fixture-device-id");
 
     expect(body.sessionRequestData.clientPlatformName).toBe("windows");
+    expect(body.sessionRequestData.userAge).toBe(16);
     expect(body.sessionRequestData.metaData).toContainEqual({
       key: "GSStreamerType",
       value: "WebRTC",
@@ -43,14 +45,16 @@ describe("CloudMatch browser WebRTC session requests", () => {
   });
 
   it("resumes sessions with the Windows CloudMatch platform and WebRTC metadata", () => {
-    const body = buildClaimRequestBody("fixture-session", "12345", settings, 1, false) as {
+    const body = buildClaimRequestBody("fixture-session", "12345", settings, 16, 1, false) as {
       sessionRequestData: {
         clientPlatformName: string;
+        userAge: number;
         metaData: Array<{ key: string; value: string }>;
       };
     };
 
     expect(body.sessionRequestData.clientPlatformName).toBe("windows");
+    expect(body.sessionRequestData.userAge).toBe(16);
     expect(body.sessionRequestData.metaData).toContainEqual({
       key: "GSStreamerType",
       value: "WebRTC",

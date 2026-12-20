@@ -79,7 +79,7 @@ const AD_ACTION_CODES: Record<SessionAdAction, number> = {
   cancel: 5,
 };
 
-export async function createSession(input: SessionCreateRequest): Promise<SessionInfo> {
+export async function createSession(input: SessionCreateRequest & { userAge: number }): Promise<SessionInfo> {
   if (!input.token) {
     throw new Error("Missing token for session creation");
   }
@@ -452,7 +452,7 @@ async function fetchActiveSessionsFromBase(
  * Claim/Resume an existing session
  * Required before connecting to an existing session
  */
-export async function claimSession(input: SessionClaimRequest): Promise<SessionInfo> {
+export async function claimSession(input: SessionClaimRequest & { userAge: number }): Promise<SessionInfo> {
   if (!input.token) {
     throw new Error("Missing token for session claim");
   }
@@ -559,14 +559,15 @@ export async function claimSession(input: SessionClaimRequest): Promise<SessionI
       input.sessionId,
       appId,
       settings,
+      input.userAge,
       input.appLaunchMode,
       input.enablePersistingInGameSettings === true,
     );
 
     const headers = buildGfnCloudMatchClaimHeaders({ token: input.token, clientId, deviceId });
 
-    console.log(`[CloudMatch] claimSession PUT ${claimUrl}`);
-    console.log(`[CloudMatch] claimSession body: ${JSON.stringify(payload)}`);
+    // Do not log the request body: it contains the provider-supplied account age and device identifiers.
+    console.log(`[CloudMatch] claimSession PUT ${claimUrl}; NVIDIA age claim attached`);
     const response = await fetchCloudMatch(claimUrl, {
       method: "PUT",
       headers,

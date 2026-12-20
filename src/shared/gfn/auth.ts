@@ -23,6 +23,8 @@ export interface AuthUser {
   email?: string;
   avatarUrl?: string;
   membershipTier: string;
+  /** Verified age in years from NVIDIA's OAuth age claim; never supplied by the browser. */
+  age?: number;
 }
 
 export interface AuthSession {

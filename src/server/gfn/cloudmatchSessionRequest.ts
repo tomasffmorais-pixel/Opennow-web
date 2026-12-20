@@ -195,7 +195,7 @@ export function webRtcSessionMetadata(width: number, height: number): Array<{ ke
 }
 
 export function buildSessionRequestBody(
-  input: SessionCreateRequest,
+  input: SessionCreateRequest & { userAge: number },
   deviceHashId: string,
   networkTestSessionId: string | null = null,
 ): CloudMatchRequest {
@@ -210,6 +210,10 @@ export function buildSessionRequestBody(
   const bitDepth = colorQualityBitDepth(cq);
   const chromaFormat = colorQualityChromaFormat(cq);
   const accountLinked = input.accountLinked ?? true;
+  const userAge = input.userAge;
+  if (!Number.isInteger(userAge) || userAge < 0 || userAge > 120) {
+    throw new Error("A valid NVIDIA-provided account age is required to create a CloudMatch session.");
+  }
 
   return {
     sessionRequestData: {
@@ -266,6 +270,7 @@ export function buildSessionRequestBody(
       partnerCustomData: "",
       accountLinked,
       enablePersistingInGameSettings: shouldEnableInGameSettingsPersistence(input),
+      userAge,
       requestedStreamingFeatures: buildRequestedStreamingFeatures(
         input.settings,
         bitDepth,
@@ -283,9 +288,13 @@ export function buildClaimRequestBody(
   sessionId: string,
   appId: string,
   settings: StreamSettings,
+  userAge: number,
   sessionAppLaunchMode?: number,
   enablePersistingInGameSettings = false,
 ): unknown {
+  if (!Number.isInteger(userAge) || userAge < 0 || userAge > 120) {
+    throw new Error("A valid NVIDIA-provided account age is required to resume a CloudMatch session.");
+  }
   // For RESUME claims, we must NOT attempt to renegotiate streaming parameters.
   // The session is already configured on the server side. Sending different fps, resolution,
   // codec, etc. causes HTTP 400 from the server because those parameters are immutable for
@@ -333,6 +342,7 @@ export function buildClaimRequestBody(
       partnerCustomData: "",
       enablePersistingInGameSettings,
       secureRTSPSupported: false,
+      userAge,
     },
     metaData: [],
   };
