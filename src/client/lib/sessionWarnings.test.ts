@@ -14,9 +14,11 @@ describe("GeForce NOW and OpenNOW session limits", () => {
     expect(getGeForceNowSessionLimitSecondsForTier("ULTIMATE")).toBe(8 * 60 * 60);
   });
 
-  it("keeps every OpenNOW session at or below 60 minutes", () => {
-    for (const tier of ["FREE", "PERFORMANCE", "PRIORITY", "ULTIMATE", "UNKNOWN", null]) {
+  it("keeps Free sessions at NVIDIA's one-hour limit and caps other plans at two hours", () => {
+    expect(getSessionLimitSecondsForTier("FREE")).toBe(60 * 60);
+    for (const tier of ["PERFORMANCE", "PRIORITY", "ULTIMATE", "UNKNOWN", null]) {
       expect(getSessionLimitSecondsForTier(tier)).toBe(OPENNOW_MAX_SESSION_SECONDS);
+      expect(getSessionLimitSecondsForTier(tier)).toBe(2 * 60 * 60);
     }
   });
 });
