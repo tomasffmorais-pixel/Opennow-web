@@ -118,10 +118,8 @@ export function Navbar({
   const timeTone: "good" | "warn" | "critical" = subscription?.isUnlimited
     ? "good"
     : toneByLeftRatio(timeLeftRatio);
-  const timeLabel = subscription
-    ? subscription.isUnlimited
-      ? t("navbar.time.unlimitedTime")
-      : t("app.units.durationLeft", { value: formatHoursAndMinutes(timeLeft) })
+  const timeLabel = subscription && !subscription.isUnlimited
+    ? t("app.units.durationLeft", { value: formatHoursAndMinutes(timeLeft) })
     : null;
 
   const storageTotal = subscription?.storageAddon?.sizeGb;
