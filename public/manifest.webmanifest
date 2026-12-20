@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "OpenNOW",
+  "short_name": "OpenNOW",
+  "description": "Play your GeForce NOW library from the browser with OpenNOW.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    {
+      "src": "/opennow-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
