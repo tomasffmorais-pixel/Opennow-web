@@ -155,17 +155,13 @@ interface DeferredInstallPrompt extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
-let deferredInstallPrompt: DeferredInstallPrompt | null = null;
+type InstallWindow = Window & {
+  __OPENNOW_INSTALL_PROMPT?: DeferredInstallPrompt | null;
+};
 
-// Capture this browser event as soon as the client module loads. It can fire
-// before React effects are mounted on repeat visits to an installable PWA.
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (event: Event) => {
-    event.preventDefault();
-    deferredInstallPrompt = event as DeferredInstallPrompt;
-    window.dispatchEvent(new Event("opennow-pwa-install-ready"));
-  });
-}
+const installWindow = typeof window !== "undefined" ? window as InstallWindow : null;
+let deferredInstallPrompt: DeferredInstallPrompt | null =
+  installWindow?.__OPENNOW_INSTALL_PROMPT ?? null;
 
 interface NavigatorWithInstall extends Navigator {
   install?: () => Promise<unknown>;
@@ -196,14 +192,23 @@ export function App(): JSX.Element {
       const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
       setIsAppInstalled(displayMode.matches || iosStandalone);
     };
-    const handleInstallPromptReady = (): void => setInstallPrompt(deferredInstallPrompt);
+    const handleInstallPromptReady = (): void => {
+      deferredInstallPrompt = installWindow?.__OPENNOW_INSTALL_PROMPT ?? null;
+      setInstallPrompt(deferredInstallPrompt);
+    };
     const handleAppInstalled = (): void => {
       setIsAppInstalled(true);
       deferredInstallPrompt = null;
+      if (installWindow) installWindow.__OPENNOW_INSTALL_PROMPT = null;
       setInstallPrompt(null);
     };
 
     syncInstalledState();
+    // The early bootstrap may have captured the event before React mounted.
+    if (installWindow?.__OPENNOW_INSTALL_PROMPT) {
+      deferredInstallPrompt = installWindow.__OPENNOW_INSTALL_PROMPT;
+      setInstallPrompt(deferredInstallPrompt);
+    }
     window.addEventListener("opennow-pwa-install-ready", handleInstallPromptReady);
     window.addEventListener("appinstalled", handleAppInstalled);
     displayMode.addEventListener?.("change", syncInstalledState);
@@ -234,6 +239,7 @@ export function App(): JSX.Element {
       console.warn("[PWA] Install request failed:", error);
     } finally {
       deferredInstallPrompt = null;
+      if (installWindow) installWindow.__OPENNOW_INSTALL_PROMPT = null;
       setInstallPrompt(null);
     }
   }, [installPrompt]);
