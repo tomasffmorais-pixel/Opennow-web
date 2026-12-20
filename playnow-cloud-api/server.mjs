@@ -50,7 +50,7 @@ export function createApp(options = {}) {
       sendJson(res, 200, {
         status: "awaiting_gpu_worker", gpuWorkers: 0, activeSessions: 0, availableSessions: 0,
         secureStreamingGateway: false, sessionStartEnabled: false,
-        message: "O gestor está online, mas ainda não existe um nó Windows com GPU passthrough nem um gateway WebRTC seguro. Nenhuma sessão pode ser iniciada."
+        message: "O gestor está online, mas ainda não existe um servidor Windows com GPU dedicada (ou VM com GPU passthrough) nem um gateway WebRTC seguro. Nenhuma sessão pode ser iniciada."
       });
       return;
     }
