@@ -78,7 +78,7 @@ button { color: inherit; }
 .mini-game small { color: rgba(255,255,255,.72); font-size: 9px; }
 .mini-city:before { background: linear-gradient(145deg, #4a89a0, #273d75 65%, #1c2854); }
 .mini-pets:before { background: linear-gradient(145deg, #e49a9d, #9d5caa 60%, #553b80); }
-.mini-fruit:before { background: linear-gradient(145deg, #eba65e, #bb5c52 55%, #5d3d74); }
+.mini-park:before { background: linear-gradient(145deg, #73c9a8, #407e9c 55%, #4b528a); }
 .browser-bottom { display: flex; align-items: center; gap: 7px; margin-top: 13px; color: #8895aa; font-size: 9px; }
 .browser-check { width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: rgba(102,229,185,.15); color: #74e6bd; }
 .browser-spark { margin-left: auto; color: #af9cff; }
@@ -126,7 +126,7 @@ button { color: inherit; }
 .game-art:after { width: 110px; height: 110px; bottom: -70px; left: 10px; background: rgba(255,255,255,.16); }
 .art-city { background: linear-gradient(135deg, #397b91 0%, #34588b 48%, #473a83 100%); }
 .art-pets { background: linear-gradient(135deg, #eaa5a0 0%, #b36fbb 50%, #6555a6 100%); }
-.art-fruit { background: linear-gradient(135deg, #efb15e 0%, #cc6b64 50%, #76529c 100%); }
+.art-park { background: linear-gradient(135deg, #6cc9a9 0%, #3c8b9b 50%, #4d61a6 100%); }
 .art-symbol { position: relative; z-index: 1; width: 96px; height: 96px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.34); border-radius: 27px; background: rgba(255,255,255,.15); box-shadow: 0 18px 35px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.22); font-size: 51px; transform: rotate(-7deg); }
 .art-tag { position: absolute; z-index: 2; left: 14px; top: 13px; padding: 6px 9px; border: 1px solid rgba(255,255,255,.19); border-radius: 7px; background: rgba(9,13,24,.3); backdrop-filter: blur(10px); color: white; font-size: 9px; font-weight: 800; }
 .favorite-btn { position: absolute; z-index: 3; right: 12px; top: 12px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(8,12,22,.34); color: white; font-size: 18px; cursor: pointer; backdrop-filter: blur(9px); }

@@ -22,15 +22,15 @@ const GAMES = [
     tag: "ANIMAIS & AMIGOS"
   },
   {
-    id: "2753915549",
-    slug: "Blox-Fruits",
-    name: "Blox Fruits",
-    category: "adventure",
-    categoryLabel: "Aventura",
-    description: "Explora ilhas, descobre habilidades e avança numa aventura em mundo aberto.",
-    icon: "🍍",
-    art: "fruit",
-    tag: "AVENTURA"
+    id: "69184822",
+    slug: "Theme-Park-Tycoon-2",
+    name: "Theme Park Tycoon 2",
+    category: "building",
+    categoryLabel: "Construção",
+    description: "Constrói um parque de diversões e desenha atrações com os teus amigos.",
+    icon: "🎢",
+    art: "park",
+    tag: "CONSTRÓI O TEU PARQUE"
   }
 ];
 
