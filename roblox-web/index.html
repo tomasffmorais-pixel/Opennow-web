@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <meta name="description" content="Abre experiências Roblox no navegador com o Web Play oficial.">
+  <title>RBX Web Play — Roblox no navegador</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0e1017;--panel:#171a24;--line:#292e3d;--text:#f4f6fb;--muted:#a4aabc;--accent:#8b7bff;--accent2:#35d5b0}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 85% -5%,#30296b66,transparent 65%),radial-gradient(700px 420px at -10% 45%,#1d827044,transparent 60%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    a{color:inherit}
+    .wrap{width:min(1080px,calc(100% - 36px));margin:auto}
+    header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:850;letter-spacing:.04em}
+    .mark{width:34px;height:34px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;transform:rotate(-8deg)}
+    .mark:after{content:"";width:9px;height:9px;background:var(--accent);border-radius:2px}
+    .tag{font-size:11px;color:#c4c8d6;border:1px solid #ffffff22;border-radius:99px;padding:7px 11px;letter-spacing:.1em}
+    main{padding:62px 0 46px}
+    .hero{text-align:center;max-width:760px;margin:0 auto 34px}
+    .eyebrow{display:inline-flex;gap:8px;align-items:center;color:#c9c3ff;background:#8878ff18;border:1px solid #8b7bff55;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+    h1{font-size:clamp(38px,7vw,68px);line-height:1.04;letter-spacing:-.055em;margin:19px 0 13px}
+    h1 span{background:linear-gradient(100deg,#b7adff,#63e4c4);background-clip:text;color:transparent}
+    .intro{color:var(--muted);font-size:18px;max-width:620px;margin:0 auto}
+    .launcher{max-width:760px;margin:35px auto 0;background:linear-gradient(145deg,#1c2030,#141720);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 22px 80px #0007}
+    .field-label{font-size:13px;font-weight:700;color:#dfe3ef;display:block;margin-bottom:9px}
+    .search-row{display:flex;gap:10px}
+    input{min-width:0;flex:1;background:#0d1018;border:1px solid #343a4d;border-radius:12px;color:#fff;padding:15px 16px;font:inherit;outline:none}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b7bff24}
+    button,.primary{border:0;border-radius:12px;padding:14px 20px;background:linear-gradient(110deg,#8978ff,#6356dd);color:white;font-weight:800;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:9px;transition:transform .15s,filter .15s}
+    button:hover,.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+    .quick{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+    .quick a{color:#c4beff;text-decoration:none;font-weight:700}
+    .quick a:hover{text-decoration:underline}
+    .status{margin-top:20px;display:flex;gap:12px;align-items:flex-start;background:#0e121b;border:1px solid #2b3141;border-radius:14px;padding:14px}
+    .status-icon{width:30px;height:30px;border-radius:9px;background:#35d5b019;color:var(--accent2);display:grid;place-items:center;flex:none;font-weight:900}
+    .status strong{font-size:13px;display:block;margin:0 0 2px}
+    .status p{margin:0;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:36px 0}
+    .card{background:#171a24d9;border:1px solid var(--line);border-radius:17px;padding:19px}
+    .num{font-size:12px;color:var(--accent2);font-weight:850;letter-spacing:.12em}
+    .card h2{font-size:16px;margin:9px 0 5px}
+    .card p{margin:0;color:var(--muted);font-size:13px}
+    .note{border:1px solid #554b88;background:#29244855;border-radius:15px;padding:16px 18px;color:#d8d4f4;font-size:13px}
+    .note strong{color:white}
+    footer{border-top:1px solid #ffffff12;padding:22px 0 32px;color:#858ca0;font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    footer a{color:#bab2ff;text-decoration:none}
+    @media(max-width:650px){header{height:66px}.tag{font-size:9px}main{padding:42px 0 30px}.launcher{padding:17px}.search-row{flex-direction:column}.search-row button{width:100%}.grid{grid-template-columns:1fr;margin:24px 0}.intro{font-size:16px}.quick{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/" aria-label="RBX Web Play início"><span class="mark"></span><span>RBX WEB PLAY</span></a>
+      <span class="tag">PORTAL INDEPENDENTE</span>
+    </header>
+    <main>
+      <section class="hero">
+        <span class="eyebrow"><span class="dot"></span> Roblox no navegador</span>
+        <h1>Entra no jogo.<br><span>Sem instalar a app.</span></h1>
+        <p class="intro">Procura uma experiência e abre-a no Roblox oficial. Quando o Web Play estiver disponível na tua conta e dispositivo, poderás jogar diretamente no Chrome.</p>
+      </section>
+
+      <section class="launcher" aria-label="Abrir experiência Roblox">
+        <label class="field-label" for="game">Nome do jogo Roblox ou link da experiência</label>
+        <div class="search-row">
+          <input id="game" type="text" autocomplete="off" placeholder="Ex.: Brookhaven ou cola um link do Roblox">
+          <button id="open" type="button">Abrir experiência <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="quick">
+          <span>Não sabes o que procurar?</span>
+          <a href="https://www.roblox.com/discover/" target="_blank" rel="noopener noreferrer">Explorar experiências no Roblox ↗</a>
+        </div>
+        <div class="status" role="status" aria-live="polite">
+          <div class="status-icon" id="statusIcon">✓</div>
+          <div><strong id="statusTitle">Verificação do navegador</strong><p id="statusText">A verificar se este dispositivo é compatível com o Web Play oficial…</p></div>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="Como funciona">
+        <article class="card"><span class="num">01 / PROCURAR</span><h2>Escolhe uma experiência</h2><p>Escreve o nome do jogo ou cola o link de uma página oficial do Roblox.</p></article>
+        <article class="card"><span class="num">02 / ABRIR</span><h2>Vai para Roblox.com</h2><p>O portal abre o site oficial. A autenticação acontece apenas no domínio Roblox.</p></article>
+        <article class="card"><span class="num">03 / JOGAR</span><h2>Carrega em Play in browser</h2><p>Quando a beta estiver ativa na tua conta, escolhe essa opção na página do jogo.</p></article>
+      </section>
+
+      <div class="note"><strong>Importante:</strong> este é um portal independente, não afiliado à Roblox. Não é um servidor de cloud gaming nem recolhe credenciais. O Web Play é uma funcionalidade oficial da Roblox em beta e a disponibilidade depende da conta, do dispositivo e da região. Nunca introduzas a tua palavra-passe fora de <strong>roblox.com</strong>.</div>
+    </main>
+    <footer>
+      <span>RBX Web Play · Projeto independente</span>
+      <span><a href="https://en.help.roblox.com/hc/en-gb/articles/56268653893524-Play-Roblox-in-Your-Web-Browser-Web-Play-Beta" target="_blank" rel="noopener noreferrer">Ajuda oficial sobre Web Play ↗</a></span>
+    </footer>
+  </div>
+  <script>
+    const field = document.getElementById('game');
+    const openButton = document.getElementById('open');
+
+    function targetFor(value) {
+      const text = value.trim();
+      if (!text) return 'https://www.roblox.com/discover/';
+      if (/^\d+$/.test(text)) return 'https://www.roblox.com/games/' + text;
+      if (/^https?:\/\//i.test(text)) {
+        try {
+          const url = new URL(text);
+          const host = url.hostname.toLowerCase();
+          if (host === 'roblox.com' || host.endsWith('.roblox.com')) return url.href;
+          throw new Error('host');
+        } catch {
+          alert('Cola um link válido de roblox.com ou escreve o nome do jogo.');
+          return null;
+        }
+      }
+      return 'https://www.roblox.com/discover/?Keyword=' + encodeURIComponent(text);
+    }
+
+    function openRoblox() {
+      const target = targetFor(field.value);
+      if (target) window.open(target, '_blank', 'noopener,noreferrer');
+    }
+    openButton.addEventListener('click', openRoblox);
+    field.addEventListener('keydown', event => { if (event.key === 'Enter') openRoblox(); });
+
+    const ua = navigator.userAgent;
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const isChrome = /Chrome\//.test(ua) && !/Edg|OPR|SamsungBrowser|CriOS/.test(ua);
+    const supportedOS = /Windows|Macintosh|Mac OS X|Android/.test(ua) && !isIOS;
+    const title = document.getElementById('statusTitle');
+    const copy = document.getElementById('statusText');
+    const icon = document.getElementById('statusIcon');
+    if (isIOS) {
+      title.textContent = 'Este dispositivo ainda não é suportado';
+      copy.textContent = 'A beta Web Play ainda não está disponível em iPhone ou iPad. Consulta a ajuda oficial para atualizações.';
+      icon.textContent = '!';
+    } else if (isChrome && supportedOS) {
+      title.textContent = 'Chrome detetado num dispositivo compatível';
+      copy.textContent = 'Parece cumprir a combinação de navegador e sistema. A beta continua a ser gradual e exige os requisitos mínimos de desempenho.';
+    } else {
+      title.textContent = 'É necessário Chrome num sistema suportado';
+      copy.textContent = 'A beta Web Play está disponível em Chrome atualizado no Windows, macOS e Android. Outros navegadores e sistemas ainda não são suportados.';
+      icon.textContent = 'i';
+    }
+  </script>
+</body>
+</html>
