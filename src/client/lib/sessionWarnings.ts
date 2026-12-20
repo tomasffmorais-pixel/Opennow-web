@@ -22,7 +22,7 @@ export function shouldShowFreeTierSessionWarnings(subscription: SubscriptionInfo
   return normalizeMembershipTier(subscription?.membershipTier) === "FREE";
 }
 
-export const OPENNOW_MAX_SESSION_SECONDS = 60 * 60;
+export const OPENNOW_MAX_SESSION_SECONDS = 2 * 60 * 60;
 
 /** GeForce NOW's maximum length for one session, before OpenNOW's own cap. */
 export function getGeForceNowSessionLimitSecondsForTier(tier: string | null | undefined): number | null {
@@ -39,7 +39,7 @@ export function getGeForceNowSessionLimitSecondsForTier(tier: string | null | un
   }
 }
 
-/** Enforce the stricter of the player's GFN plan and OpenNOW's 60-minute cap. */
+/** Enforce the stricter of the player's GFN plan and OpenNOW's two-hour cap. */
 export function getSessionLimitSecondsForTier(tier: string | null | undefined): number {
   const gfnLimit = getGeForceNowSessionLimitSecondsForTier(tier);
   return gfnLimit === null
