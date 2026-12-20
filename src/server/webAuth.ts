@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import type { AuthSession, AuthTokens, LoginProvider } from "@shared/gfn";
 import { buildGfnLcarsHeaders, GFN_USER_AGENT } from "./gfn/clientHeaders";
@@ -9,7 +9,12 @@ import {
 import { exchangeDeviceCode, requestDeviceAuthorization } from "./gfn/auth/deviceLogin";
 import { isNearExpiry } from "./gfn/auth/helpers";
 import { fetchUserInfo } from "./gfn/auth/userInfo";
-import { refreshAuthTokens, requestClientToken } from "./gfn/auth/tokenRefresh";
+import {
+  mergeTokenSnapshot,
+  refreshAuthTokens,
+  refreshWithClientToken,
+  requestClientToken,
+} from "./gfn/auth/tokenRefresh";
 import { fetchDynamicRegions, fetchSubscription } from "./gfn/subscription";
 
 interface DeviceAttempt {
@@ -71,6 +76,98 @@ function normalizeProvider(provider: LoginProvider): LoginProvider {
 }
 
 let providerCache: LoginProvider[] | null = null;
+
+// Several API requests can reach token expiry at the same time. Share the
+// refresh result briefly so a rotated NVIDIA refresh token is not redeemed
+// concurrently by requests carrying the same older cookie snapshot.
+const TOKEN_REFRESH_RESULT_TTL_MS = 30_000;
+const tokenRefreshResults = new Map<string, {
+  promise: Promise<AuthTokens>;
+  expiresAt: number;
+}>();
+
+function tokenRefreshCacheKey(session: AuthSession): string {
+  return createHash("sha256")
+    .update([
+      session.user.userId,
+      session.tokens.authClientId ?? "",
+      String(session.tokens.expiresAt),
+      session.tokens.refreshToken ?? "",
+      session.tokens.clientToken ?? "",
+    ].join("\\0"))
+    .digest("hex");
+}
+
+async function refreshSessionTokens(session: AuthSession): Promise<AuthTokens> {
+  const previous = session.tokens;
+  let refreshedTokens: AuthTokens | null = null;
+  let oauthRefreshError: unknown = null;
+
+  if (previous.refreshToken) {
+    try {
+      refreshedTokens = await refreshAuthTokens(previous.refreshToken, previous.authClientId);
+    } catch (error) {
+      oauthRefreshError = error;
+      if (!previous.clientToken) throw error;
+      console.warn("[Auth] OAuth refresh failed; trying the NVIDIA client-token grant.");
+    }
+  }
+
+  // The device authorization flow also stores NVIDIA's client token. Use it
+  // when no OAuth refresh token was issued or when that refresh token stops working.
+  if (!refreshedTokens && previous.clientToken) {
+    const response = await refreshWithClientToken(
+      previous.clientToken,
+      session.user.userId,
+      previous.authClientId,
+    );
+    refreshedTokens = mergeTokenSnapshot(previous, response);
+  }
+
+  if (!refreshedTokens) {
+    if (!previous.refreshToken && !previous.clientToken) {
+      throw Object.assign(new Error("Your NVIDIA session expired. Sign in again."), { statusCode: 401 });
+    }
+    throw oauthRefreshError instanceof Error
+      ? oauthRefreshError
+      : new Error("NVIDIA could not refresh this session.");
+  }
+
+  // Re-issue the short-lived GFN client token from the freshly renewed access
+  // token. Keep the previous client token if this optional enrichment fails.
+  try {
+    const clientToken = await requestClientToken(refreshedTokens.accessToken, refreshedTokens.authClientId);
+    refreshedTokens = {
+      ...refreshedTokens,
+      clientToken: clientToken.token,
+      clientTokenExpiresAt: clientToken.expiresAt,
+      clientTokenLifetimeMs: clientToken.lifetimeMs,
+    };
+  } catch (error) {
+    console.warn(
+      "[Auth] Client-token renewal failed after access-token refresh:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+  }
+
+  return refreshedTokens;
+}
+
+function refreshSessionTokensShared(session: AuthSession): Promise<AuthTokens> {
+  const key = tokenRefreshCacheKey(session);
+  const existing = tokenRefreshResults.get(key);
+  if (existing && existing.expiresAt > Date.now()) return existing.promise;
+
+  const entry = {
+    promise: refreshSessionTokens(session),
+    expiresAt: Date.now() + TOKEN_REFRESH_RESULT_TTL_MS,
+  };
+  tokenRefreshResults.set(key, entry);
+  void entry.promise.catch(() => {
+    if (tokenRefreshResults.get(key) === entry) tokenRefreshResults.delete(key);
+  });
+  return entry.promise;
+}
 
 export async function getLoginProviders(): Promise<LoginProvider[]> {
   if (providerCache) return providerCache;
@@ -255,20 +352,11 @@ export class WebAuthSession {
   async requireAuth(): Promise<AuthSession> {
     if (!this.auth) throw Object.assign(new Error("Sign in with the QR code first."), { statusCode: 401 });
     if (isNearExpiry(this.auth.tokens.expiresAt, 10 * 60 * 1000)) {
-      const refreshToken = this.auth.tokens.refreshToken;
-      if (!refreshToken) {
+      if (!this.auth.tokens.refreshToken && !this.auth.tokens.clientToken) {
         this.logout();
         throw Object.assign(new Error("Your NVIDIA session expired. Sign in again."), { statusCode: 401 });
       }
-      const previous = this.auth.tokens;
-      const refreshed = await refreshAuthTokens(refreshToken, previous.authClientId!);
-      this.auth.tokens = {
-        ...previous,
-        ...refreshed,
-        clientToken: previous.clientToken,
-        clientTokenExpiresAt: previous.clientTokenExpiresAt,
-        clientTokenLifetimeMs: previous.clientTokenLifetimeMs,
-      };
+      this.auth.tokens = await refreshSessionTokensShared(this.auth);
       this.dirty = true;
     }
     return this.auth;
