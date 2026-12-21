@@ -220,6 +220,7 @@
 
 
 /* Reference-matched OpenNOW layout: mobile settings and desktop library. */
+.settings-mobile-shell { display: none; }
 .navbar-link--mobile-only { display: none; }
 
 @media (min-width: 641px) {
