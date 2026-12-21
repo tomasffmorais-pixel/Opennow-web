@@ -1,5 +1,5 @@
 import type { ActiveSessionInfo, AuthUser, SavedAccount, SubscriptionInfo } from "@shared/gfn";
-import { House, Library, Settings, User, Timer, HardDrive, X, PlayCircle, Square, ChevronDown, Check, Plus, Store as StoreIcon } from "lucide-react";
+import { House, Library, Settings, User, Timer, HardDrive, X, PlayCircle, Square, ChevronDown, Check, Plus, Store as StoreIcon, Search } from "lucide-react";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "../i18n";
@@ -64,9 +64,10 @@ export function Navbar({
         { id: "settings", page: "settings" as const, label: t("navigation.settings"), icon: Settings },
       ]
     : [
-        { id: "home", page: "home" as const, label: t("home.desktop.title"), icon: House },
+        { id: "store", page: "home" as const, label: "Loja", icon: StoreIcon },
+        { id: "search", page: "home" as const, label: "Pesquisar", icon: Search, mobileOnly: true },
         { id: "library", page: "library" as const, label: t("navigation.library"), icon: Library },
-        { id: "settings", page: "settings" as const, label: t("navigation.settings"), icon: Settings },
+        { id: "settings", page: "settings" as const, label: "Definições", icon: Settings },
       ];
 
   const tierInfo = user ? getTierDisplay(user.membershipTier) : null;
@@ -302,13 +303,22 @@ export function Navbar({
           const Icon = item.icon;
           const isActive = controllerMode
             ? item.id === (currentPage === "home" ? "store" : currentPage)
-            : currentPage === item.page;
+            : item.id !== "search" && currentPage === item.page;
 
           return (
             <button
               key={item.id}
-              onClick={() => onNavigate(item.page)}
-              className={`navbar-link ${isActive ? "active" : ""}`}
+              onClick={() => {
+                if (item.id === "search") {
+                  onNavigate("home");
+                  window.setTimeout(() => {
+                    document.querySelector<HTMLInputElement>(".home-search-input, .library-search-input")?.focus();
+                  }, 180);
+                  return;
+                }
+                onNavigate(item.page);
+              }}
+              className={"navbar-link" + ("mobileOnly" in item && item.mobileOnly ? " navbar-link--mobile-only" : "") + (isActive ? " active" : "")}
               title={item.label}
               aria-label={item.label}
             >

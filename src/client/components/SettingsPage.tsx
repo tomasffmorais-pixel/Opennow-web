@@ -1,13 +1,15 @@
-import { Check, X } from "lucide-react";
+import { Check, X, ChevronLeft, ChevronRight, SlidersHorizontal, Monitor, Film, Gamepad2, Keyboard, Palette, Bug, FlaskConical, History, Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 
 import type {
+  AuthUser,
   EntitledResolution,
   Settings,
   StreamRegion,
   SubscriptionInfo,
 } from "@shared/gfn";
 import { useTranslation } from "../i18n";
+import { OpenNowLogoMark } from "./OpenNowLogoMark";
 import type { CodecTestResult } from "../lib/codecDiagnostics";
 import {
   loadCachedEntitledResolutions,
@@ -29,6 +31,7 @@ export type { SettingsSectionId } from "./settings/settingsTypes";
 
 interface SettingsPageProps {
   settings: Settings;
+  user?: AuthUser | null;
   regions: StreamRegion[];
   codecResults: CodecTestResult[] | null;
   codecTesting: boolean;
@@ -42,6 +45,7 @@ interface SettingsPageProps {
 
 export function SettingsPage({
   settings,
+  user,
   regions,
   onSettingChange,
   codecResults,
@@ -54,10 +58,33 @@ export function SettingsPage({
   const { t } = useTranslation();
   const [savedIndicator, setSavedIndicator] = useState(false);
   const [activeSection, setActiveSection] = useState<SettingsSectionId>("stream");
+  const [mobileOverview, setMobileOverview] = useState(true);
+  const [mobileDetailTitle, setMobileDetailTitle] = useState("Definições");
   const [settingsSearch, setSettingsSearch] = useState("");
   const settingsSearchShowsAll = settingsSearch.trim().length > 0;
   const settingsContentRef = useRef<HTMLDivElement | null>(null);
   const [streamOverlayBlocking, setStreamOverlayBlocking] = useState(false);
+
+  const mobileSettingsItems = [
+    { id: "general", label: "Geral", description: "Atualizações, privacidade e dados da aplicação", section: "account" as const, icon: SlidersHorizontal },
+    { id: "stream", label: "Transmissão", description: "Resolução, FPS, codec, HDR, proxy", section: "stream" as const, icon: Monitor },
+    { id: "recording", label: "Gravação", description: "Taxa de bits, FPS e nitidez dos vídeos", section: "stream" as const, icon: Film },
+    { id: "screen-controls", label: "Controlos no ecrã", description: "Botões de comando, teclado e rato, disposições e aparência", section: "input" as const, icon: Gamepad2 },
+    { id: "input", label: "Entrada", description: "Microfone, rato, teclado, controlos táteis e vibração", section: "input" as const, icon: Keyboard },
+    { id: "interface", label: "Interface", description: "Aspeto, biblioteca, barra de estado e sons", section: "interface" as const, icon: Palette },
+    { id: "errors", label: "Relatórios de erros", description: "Acompanhar relatórios e responder à equipa de versões", section: "about" as const, icon: Bug },
+    { id: "advanced", label: "Avançado", description: "Opções avançadas, experiências, diagnósticos e registos", section: "stream" as const, icon: FlaskConical },
+    { id: "changelog", label: "Registos de alterações", description: "Notas de lançamento por versão", section: "about" as const, icon: History },
+    { id: "about", label: "Acerca de", description: "Versão, créditos e apoio", section: "about" as const, icon: Info },
+  ];
+
+  const openMobileSettingsItem = (item: typeof mobileSettingsItems[number]): void => {
+    setSettingsSearch("");
+    setActiveSection(item.section);
+    setMobileDetailTitle(item.label);
+    setMobileOverview(false);
+    if (item.id === "changelog") onOpenWhatsNew?.();
+  };
 
   const [entitledResolutions, setEntitledResolutions] = useState<EntitledResolution[]>([]);
   const [subscriptionInfo, setSubscriptionInfo] = useState<SubscriptionInfo | null>(null);
@@ -200,6 +227,65 @@ export function SettingsPage({
 
   return (
     <>
+      <div className={"settings-mobile-shell " + (mobileOverview ? "is-overview" : "is-detail")}>
+        <header className="settings-mobile-header">
+          {!mobileOverview && (
+            <button type="button" className="settings-mobile-back" onClick={() => setMobileOverview(true)} aria-label="Voltar às definições">
+              <ChevronLeft size={20} />
+            </button>
+          )}
+          <OpenNowLogoMark className="settings-mobile-logo" />
+          {!mobileOverview && <span className="settings-mobile-detail-title">{mobileDetailTitle}</span>}
+        </header>
+
+        {mobileOverview && (
+          <div className="settings-mobile-overview">
+            <div className="settings-mobile-donation">
+              <span>Donations help the project continue</span>
+              <a href="https://github.com/sponsors/zortos293" target="_blank" rel="noreferrer">Doar</a>
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                className="settings-mobile-profile"
+                onClick={() => openMobileSettingsItem(mobileSettingsItems[0])}
+              >
+                <span className="settings-mobile-avatar">
+                  {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : (user.displayName?.trim().charAt(0).toUpperCase() || "A")}
+                </span>
+                <span className="settings-mobile-profile-copy">
+                  <strong>{user.displayName}</strong>
+                  <small>{user.email ? user.email + " - " + user.membershipTier : user.membershipTier}</small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+            )}
+
+            <div className="settings-mobile-category-card">
+              {mobileSettingsItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="settings-mobile-category"
+                    onClick={() => openMobileSettingsItem(item)}
+                  >
+                    <span className="settings-mobile-category-icon"><Icon size={20} /></span>
+                    <span className="settings-mobile-category-copy">
+                      <strong>{item.label}</strong>
+                      <small>{item.description}</small>
+                    </span>
+                    <ChevronRight className="settings-mobile-category-chevron" size={18} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       <header className="settings-modal-header">
         <h1>{t("settings.title")}</h1>
         <div className="settings-modal-header-actions">
@@ -219,7 +305,7 @@ export function SettingsPage({
         </div>
       </header>
 
-      <div className="settings-layout">
+      <div className={"settings-layout" + (mobileOverview ? " settings-layout--mobile-hidden" : "")}>
         <SettingsNav
           activeSection={activeSection}
           settingsSearch={settingsSearch}

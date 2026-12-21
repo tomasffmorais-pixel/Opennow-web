@@ -4289,6 +4289,7 @@ export function App(): JSX.Element {
           <Suspense fallback={null}>
 <SettingsPage
             settings={settings}
+            user={authSession.user}
             regions={regions}
             codecResults={codecResults}
             codecTesting={codecTesting}
